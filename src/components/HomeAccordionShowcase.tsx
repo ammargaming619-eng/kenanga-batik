@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AnimatePresence,
   motion,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -140,9 +141,9 @@ function JogloCurtainLayers({
 }: JogloCurtainLayersProps) {
   const targetOpen = isActive ? openFraction : 0;
   const panelSpring = useSpring(targetOpen, {
-    stiffness: 52,
-    damping: 18,
-    mass: 1.0,
+    stiffness: 90,
+    damping: 22,
+    mass: 0.8,
   });
 
   useEffect(() => {
@@ -160,6 +161,7 @@ function JogloCurtainLayers({
 
   const leftX = useTransform(effectiveOpen, (v) => `${-v * 100}%`);
   const rightX = useTransform(effectiveOpen, (v) => `${v * 100}%`);
+  const curtainOpacity = useTransform(effectiveOpen, [0.92, 1.04], [1, 0]);
   const modelScale = useTransform(effectiveOpen, [0, 1], [1.06, 1]);
   const overlayOpacity = useTransform(effectiveOpen, [0.22, 0.72], [0, 1]);
   const overlayPointerEvents = useTransform(effectiveOpen, (v) =>
@@ -202,7 +204,7 @@ function JogloCurtainLayers({
       {/* Front Left Parting Authentic Batik Curtain (pixel-seamless object-center split) */}
       <motion.div
         aria-hidden="true"
-        style={{ x: leftX }}
+        style={{ x: leftX, opacity: curtainOpacity }}
         className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 overflow-hidden will-change-transform ${
           isActive ? shadowClassLeft : ""
         }`}
@@ -222,7 +224,7 @@ function JogloCurtainLayers({
       {/* Front Right Parting Authentic Batik Curtain (pixel-seamless object-center split) */}
       <motion.div
         aria-hidden="true"
-        style={{ x: rightX }}
+        style={{ x: rightX, opacity: curtainOpacity }}
         className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-1/2 overflow-hidden will-change-transform ${
           isActive ? shadowClassRight : ""
         }`}
@@ -272,14 +274,50 @@ export default function HomeAccordionShowcase({
 
   const { scrollYProgress } = useScroll({
     target: panelsStageRef,
-    offset: ["start 74%", "start 28%"],
+    offset: ["start 88%", "start 42%"],
   });
 
   const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 55,
-    damping: 19,
-    mass: 0.9,
+    stiffness: 68,
+    damping: 20,
+    mass: 0.85,
   });
+
+  const manualOpenSpring = useSpring(0, {
+    stiffness: 82,
+    damping: 20,
+    mass: 0.85,
+  });
+
+  const triggerManualOpen = () => {
+    if (prefersReduced) {
+      manualOpenSpring.jump(1);
+    } else {
+      manualOpenSpring.set(1);
+    }
+  };
+
+  useEffect(() => {
+    const el = panelsStageRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top <= window.innerHeight * 0.48) {
+      manualOpenSpring.jump(1);
+    }
+  }, [manualOpenSpring]);
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (latest <= 0.01) {
+      const el = panelsStageRef.current;
+      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.92) {
+        manualOpenSpring.set(0);
+      }
+    }
+  });
+
+  const curtainReveal = useTransform<number, number>(
+    [smoothScroll, manualOpenSpring],
+    ([s, m]) => (prefersReduced ? 1 : Math.min(1, Math.max(s, m)))
+  );
 
   const items = useMemo(() => {
     return SHOWCASE_SLUGS.map((slug) =>
@@ -293,6 +331,7 @@ export default function HomeAccordionShowcase({
   const activeLookbook = LOOKBOOK_MODELS[activeItem.slug];
 
   const selectIndex = (idx: number) => {
+    triggerManualOpen();
     if (idx !== activeIndex) {
       setActiveIndex(idx);
       setShowRawFabric(false);
@@ -300,11 +339,13 @@ export default function HomeAccordionShowcase({
   };
 
   const handlePrev = () => {
+    triggerManualOpen();
     setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
     setShowRawFabric(false);
   };
 
   const handleNext = () => {
+    triggerManualOpen();
     setActiveIndex((prev) => (prev + 1) % items.length);
     setShowRawFabric(false);
   };
@@ -443,8 +484,8 @@ export default function HomeAccordionShowcase({
                             lookbook={lookbook}
                             isActive={isActive}
                             showRawFabric={showRawFabric}
-                            openFraction={1.04}
-                            smoothScroll={smoothScroll}
+                            openFraction={1.08}
+                            smoothScroll={curtainReveal}
                             prefersReduced={prefersReduced}
                             priority={idx === 0}
                             sizes="(max-width: 1280px) 48vw, 600px"
@@ -631,7 +672,11 @@ export default function HomeAccordionShowcase({
                     if (isNeighbor) {
                       selectIndex(idx);
                     } else if (isActive) {
-                      onInspectProduct(product);
+                      if (curtainReveal.get() < 0.85) {
+                        triggerManualOpen();
+                      } else {
+                        onInspectProduct(product);
+                      }
                     }
                   }}
                   style={{
@@ -679,8 +724,8 @@ export default function HomeAccordionShowcase({
                               lookbook={lookbook}
                               isActive={isActive}
                               showRawFabric={showRawFabric}
-                              openFraction={1.04}
-                              smoothScroll={smoothScroll}
+                              openFraction={1.08}
+                              smoothScroll={curtainReveal}
                               prefersReduced={prefersReduced}
                               draggable={false}
                               sizes="(max-width: 640px) 264px, 304px"
@@ -695,6 +740,7 @@ export default function HomeAccordionShowcase({
                                     type="button"
                                     onClick={(event) => {
                                       event.stopPropagation();
+                                      triggerManualOpen();
                                       setShowRawFabric(false);
                                     }}
                                     className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
@@ -709,6 +755,7 @@ export default function HomeAccordionShowcase({
                                     type="button"
                                     onClick={(event) => {
                                       event.stopPropagation();
+                                      triggerManualOpen();
                                       setShowRawFabric(true);
                                     }}
                                     className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
