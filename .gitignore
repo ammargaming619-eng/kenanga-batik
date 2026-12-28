@@ -30,8 +30,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (jangan pernah commit file .env berisi rahasia)
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+
+# legal documents safety (never commit private PDFs into public/)
+public/**/*.pdf
 
 # vercel
 .vercel
@@ -39,3 +46,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# internal agent & planning docs
+.agent/
+.agents/
+PRD.md
+AGENTS.md
