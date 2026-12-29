@@ -1,22 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
+  Compass,
   Loader2,
+  Maximize2,
   MessageCircle,
   MessageSquare,
   Mic,
   MicOff,
+  Pause,
+  Play,
   Send,
+  SkipForward,
   Square,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { buildWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
+import type { AssistantAction } from "@/app/api/gemini/route";
 import SiCantingMascot, { type MascotMood } from "./SiCantingMascot";
 
 export type PanelMode = "voice" | "chat";
@@ -66,17 +75,65 @@ declare global {
 }
 
 const QUICK_PROMPTS = [
+  "Tur Otomatis Web",
   "Daftar harga kain",
   "Motif andalan",
+  "Buka Pameran 3D",
   "Cara pesan WA",
-  "Lokasi & Pameran",
 ] as const;
 
 const VOICE_TOPICS = [
+  "Tur Otomatis Web",
   "Daftar harga kain",
   "Motif andalan",
-  "Sejarah & Pameran",
+  "Buka Pameran 3D",
 ] as const;
+
+interface TourStop {
+  path: string;
+  label: string;
+  hash?: string;
+  scrollY?: number;
+  narration: string;
+}
+
+const TOUR_STOPS: readonly TourStop[] = [
+  {
+    path: "/",
+    label: "Beranda",
+    scrollY: 0,
+    narration:
+      "Perhentian satu, Beranda Kenanga Batik. Di sini Anda melihat enam motif andalan pada carousel utama, Meja Inspeksi zoom dua koma lima kali, serta Lookbook Joglo bertirai kain asli dari Bakulan Wetan, Bantul.",
+  },
+  {
+    path: "/koleksi",
+    label: "Katalog 26 Motif",
+    scrollY: 340,
+    narration:
+      "Perhentian dua, Katalog dua puluh enam motif asli. Anda bisa memfilter teknik Tulis, Kombinasi, dan Cap — menggunakan cap tembaga dan cap kertas buatan sendiri — lalu membuka zoom optik untuk melihat serat kain.",
+  },
+  {
+    path: "/pameran-3d",
+    label: "Pameran Undagi 3D",
+    scrollY: 0,
+    narration:
+      "Perhentian tiga, Pameran Virtual Undagi. Ini replika tiga dimensi booth Kenanga Batik dari pameran November dua ribu dua puluh enam, lengkap dengan tombol Mode Galeri dua dimensi yang ringan.",
+  },
+  {
+    path: "/pengrajin",
+    hash: "galeri-dokumentasi",
+    label: "Jurnal Pengrajin",
+    narration:
+      "Perhentian empat, Jurnal Pengrajin dan Galeri Dokumentasi. Lihat kisah ibu-ibu Bakulan Wetan, dua puluh foto kegiatan termasuk cap kertas buatan sendiri, serta empat video dokumenter termasuk proses ngelorot.",
+  },
+  {
+    path: "/custom",
+    label: "Studio Custom & WA",
+    scrollY: 0,
+    narration:
+      "Perhentian terakhir, Studio Desain Motif Custom. Anda bisa menggambar atau mengecap motif sendiri, mengunduh PNG atau JPG, menghitung estimasi harga kain per meter, lalu langsung memesan ke WhatsApp nol delapan satu tiga, satu nol nol satu, delapan delapan tujuh tujuh.",
+  },
+];
 
 type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
 
@@ -157,6 +214,7 @@ interface VoiceChatbotProps {
   mode: PanelMode;
   onChangeMode: (mode: PanelMode) => void;
   onClose: () => void;
+  onReopen?: (mode?: PanelMode) => void;
 }
 
 export default function VoiceChatbot({
@@ -164,8 +222,12 @@ export default function VoiceChatbot({
   mode,
   onChangeMode,
   onClose,
+  onReopen,
 }: VoiceChatbotProps) {
   const prefersReduced = Boolean(useReducedMotion());
+  const router = useRouter();
+  const pathname = usePathname() || "/";
+
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -180,12 +242,60 @@ export default function VoiceChatbot({
   const [speakReplies, setSpeakReplies] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
+  // Co-Pilot Mini Dock & Auto-Tour states
+  const [docked, setDocked] = useState(false);
+  const [dockCaption, setDockCaption] = useState(
+    "Siap memandu Anda keliling Kenanga Batik."
+  );
+  const [tourActive, setTourActive] = useState(false);
+  const [tourPaused, setTourPaused] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
+
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
   const ttsAbortRef = useRef<AbortController | null>(null);
   const finalVoiceTranscriptRef = useRef("");
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const tourAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tourScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tourGenRef = useRef(0);
+  const tourActiveRef = useRef(false);
+  const tourPausedRef = useRef(false);
+  const tourIndexRef = useRef(0);
+  const dockedRef = useRef(false);
+  const speakRepliesRef = useRef(true);
+
+  useEffect(() => {
+    tourActiveRef.current = tourActive;
+  }, [tourActive]);
+
+  useEffect(() => {
+    tourPausedRef.current = tourPaused;
+  }, [tourPaused]);
+
+  useEffect(() => {
+    tourIndexRef.current = tourIndex;
+  }, [tourIndex]);
+
+  useEffect(() => {
+    dockedRef.current = docked;
+  }, [docked]);
+
+  useEffect(() => {
+    speakRepliesRef.current = speakReplies;
+  }, [speakReplies]);
+
+  const clearTourTimers = useCallback(() => {
+    if (tourAdvanceTimerRef.current) {
+      clearTimeout(tourAdvanceTimerRef.current);
+      tourAdvanceTimerRef.current = null;
+    }
+    if (tourScrollTimerRef.current) {
+      clearTimeout(tourScrollTimerRef.current);
+      tourScrollTimerRef.current = null;
+    }
+  }, []);
 
   const stopSpeaking = useCallback(() => {
     ttsAbortRef.current?.abort();
@@ -203,13 +313,104 @@ export default function VoiceChatbot({
     setSpeakingMessageId(null);
   }, []);
 
-  const handleClose = useCallback(() => {
+  const stopTour = useCallback(
+    (keepDocked = true) => {
+      tourGenRef.current += 1;
+      clearTourTimers();
+      setTourActive(false);
+      setTourPaused(false);
+      tourActiveRef.current = false;
+      tourPausedRef.current = false;
+      if (!keepDocked) {
+        setDocked(false);
+        dockedRef.current = false;
+      }
+    },
+    [clearTourTimers]
+  );
+
+  const handleCloseDock = useCallback(() => {
+    stopTour(false);
     stopSpeaking();
+    recognitionRef.current?.stop();
+    setIsListening(false);
+    setInterimTranscript("");
+  }, [stopSpeaking, stopTour]);
+
+  const handleClose = useCallback(() => {
+    if (!tourActiveRef.current && !dockedRef.current) {
+      stopSpeaking();
+    }
     recognitionRef.current?.stop();
     setIsListening(false);
     setInterimTranscript("");
     onClose();
   }, [onClose, stopSpeaking]);
+
+  const scrollToHashWithRetry = useCallback((hash: string, attempt = 0) => {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById(hash);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (attempt < 10) {
+      tourScrollTimerRef.current = setTimeout(() => {
+        scrollToHashWithRetry(hash, attempt + 1);
+      }, 180);
+    }
+  }, []);
+
+  const performNavigate = useCallback(
+    (rawPath: string, targetScrollY?: number) => {
+      const [baseAndQuery, hashPart] = rawPath.split("#");
+      const targetUrl = baseAndQuery || "/";
+
+      clearTourTimers();
+
+      const applyPostScroll = () => {
+        if (hashPart) {
+          scrollToHashWithRetry(hashPart, 0);
+        } else if (typeof targetScrollY === "number") {
+          window.scrollTo({ top: targetScrollY, behavior: "smooth" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      };
+
+      const baseOnly = targetUrl.split("?")[0] || "/";
+      const isSameRoute = pathname === baseOnly && !targetUrl.includes("?");
+
+      if (!isSameRoute) {
+        router.push(targetUrl, { scroll: !hashPart && !targetScrollY });
+        tourScrollTimerRef.current = setTimeout(applyPostScroll, 550);
+      } else {
+        tourScrollTimerRef.current = setTimeout(applyPostScroll, 120);
+      }
+    },
+    [clearTourTimers, pathname, router, scrollToHashWithRetry]
+  );
+
+  const performScroll = useCallback(
+    (direction: "down" | "up" | "top" | "bottom") => {
+      if (typeof window === "undefined") return;
+      if (direction === "top") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (direction === "bottom") {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "smooth",
+        });
+      } else {
+        const delta = Math.round(window.innerHeight * 0.72);
+        window.scrollBy({
+          top: direction === "down" ? delta : -delta,
+          behavior: "smooth",
+        });
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     const hasSpeech = Boolean(
@@ -224,6 +425,7 @@ export default function VoiceChatbot({
     }
 
     return () => {
+      clearTourTimers();
       ttsAbortRef.current?.abort();
       if (audioRef.current) {
         audioRef.current.pause();
@@ -236,7 +438,7 @@ export default function VoiceChatbot({
       cache.forEach((url) => URL.revokeObjectURL(url));
       cache.clear();
     };
-  }, []);
+  }, [clearTourTimers]);
 
   // Close drawer gracefully on Escape key & stop active TTS/mic
   useEffect(() => {
@@ -256,9 +458,14 @@ export default function VoiceChatbot({
     }
   }, [messages, open, isLoading, mode]);
 
-  function speakWithIndonesianBrowserFallback(clean: string, messageId: string) {
+  function speakWithIndonesianBrowserFallback(
+    clean: string,
+    messageId: string,
+    onDone?: (didPlay: boolean) => void
+  ) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setVoiceNotice("Browser ini belum mendukung pemutar suara.");
+      onDone?.(false);
       return;
     }
 
@@ -270,6 +477,7 @@ export default function VoiceChatbot({
       setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
+      onDone?.(false);
       return;
     }
 
@@ -280,7 +488,9 @@ export default function VoiceChatbot({
     utterance.rate = 1.02;
     utterance.pitch = 1.0;
 
+    let started = false;
     utterance.onstart = () => {
+      started = true;
       setIsPreparingVoice(false);
       setIsSpeaking(true);
       setSpeakingMessageId(messageId);
@@ -288,17 +498,24 @@ export default function VoiceChatbot({
     utterance.onend = () => {
       setIsSpeaking(false);
       setSpeakingMessageId(null);
+      onDone?.(started);
     };
     utterance.onerror = () => {
       setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
+      onDone?.(false);
     };
 
     window.speechSynthesis.speak(utterance);
   }
 
-  function playStudioAudioUrl(url: string, messageId: string, cleanFallback: string) {
+  function playStudioAudioUrl(
+    url: string,
+    messageId: string,
+    cleanFallback: string,
+    onDone?: (didPlay: boolean) => void
+  ) {
     const audio = new Audio(url);
     audioRef.current = audio;
 
@@ -313,6 +530,7 @@ export default function VoiceChatbot({
       }
       setIsSpeaking(false);
       setSpeakingMessageId(null);
+      onDone?.(true);
     };
     audio.onerror = () => {
       if (audioRef.current === audio) {
@@ -321,7 +539,7 @@ export default function VoiceChatbot({
       setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
-      speakWithIndonesianBrowserFallback(cleanFallback, messageId);
+      speakWithIndonesianBrowserFallback(cleanFallback, messageId, onDone);
     };
 
     void audio.play().catch(() => {
@@ -329,6 +547,7 @@ export default function VoiceChatbot({
       setIsSpeaking(false);
       setSpeakingMessageId(null);
       setVoiceNotice("Ketuk tombol Putar Suara untuk mendengarkan jawaban.");
+      onDone?.(false);
     });
   }
 
@@ -336,12 +555,19 @@ export default function VoiceChatbot({
     text: string,
     messageId: string,
     forceSpeak = false,
-    voiceOverride?: VoicePersonaId
+    voiceOverride?: VoicePersonaId,
+    onDone?: (didPlay: boolean) => void
   ) {
-    if (!speakReplies && !forceSpeak) return;
+    if (!speakRepliesRef.current && !forceSpeak) {
+      onDone?.(false);
+      return;
+    }
 
     const clean = formatTextForSpeech(text);
-    if (!clean) return;
+    if (!clean) {
+      onDone?.(false);
+      return;
+    }
 
     stopSpeaking();
     setVoiceNotice(null);
@@ -350,7 +576,7 @@ export default function VoiceChatbot({
     const cacheKey = `${activeVoice}:${clean}`;
     const cachedUrl = audioCacheRef.current.get(cacheKey);
     if (cachedUrl) {
-      playStudioAudioUrl(cachedUrl, messageId, clean);
+      playStudioAudioUrl(cachedUrl, messageId, clean, onDone);
       return;
     }
 
@@ -374,17 +600,17 @@ export default function VoiceChatbot({
 
         const objectUrl = URL.createObjectURL(blob);
         audioCacheRef.current.set(cacheKey, objectUrl);
-        playStudioAudioUrl(objectUrl, messageId, clean);
+        playStudioAudioUrl(objectUrl, messageId, clean, onDone);
         return;
       }
 
       if (controller.signal.aborted) return;
       setIsPreparingVoice(false);
-      speakWithIndonesianBrowserFallback(clean, messageId);
+      speakWithIndonesianBrowserFallback(clean, messageId, onDone);
     } catch (error) {
       if ((error as Error)?.name === "AbortError") return;
       setIsPreparingVoice(false);
-      speakWithIndonesianBrowserFallback(clean, messageId);
+      speakWithIndonesianBrowserFallback(clean, messageId, onDone);
     } finally {
       if (ttsAbortRef.current === controller) {
         ttsAbortRef.current = null;
@@ -392,9 +618,137 @@ export default function VoiceChatbot({
     }
   }
 
+  function runTourStop(index: number) {
+    if (index >= TOUR_STOPS.length) {
+      tourGenRef.current += 1;
+      clearTourTimers();
+      setTourActive(false);
+      setTourPaused(false);
+      tourActiveRef.current = false;
+      tourPausedRef.current = false;
+      const doneText =
+        "Tur otomatis selesai! Anda sekarang berada di Studio Custom. Tekan mikrofon kapan saja kalau ingin bertanya atau pindah halaman lagi.";
+      setDockCaption(doneText);
+      const doneId = `tour-done-${Date.now()}`;
+      setMessages((prev) => [
+        ...prev,
+        { id: doneId, role: "assistant", text: doneText, source: "fallback" },
+      ]);
+      if (speakRepliesRef.current) {
+        void speakText(doneText, doneId, true);
+      }
+      return;
+    }
+
+    const stop = TOUR_STOPS[index];
+    const currentGen = tourGenRef.current + 1;
+    tourGenRef.current = currentGen;
+    clearTourTimers();
+
+    setTourIndex(index);
+    tourIndexRef.current = index;
+    setTourActive(true);
+    tourActiveRef.current = true;
+    setTourPaused(false);
+    tourPausedRef.current = false;
+    setDocked(true);
+    dockedRef.current = true;
+    setDockCaption(stop.narration);
+
+    const stopPath = stop.hash ? `${stop.path}#${stop.hash}` : stop.path;
+    performNavigate(stopPath, stop.scrollY);
+
+    const msgId = `tour-${index}-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      { id: msgId, role: "assistant", text: stop.narration, source: "fallback" },
+    ]);
+
+    const scheduleNext = (didPlayAudio = false) => {
+      if (tourGenRef.current !== currentGen) return;
+      if (!tourActiveRef.current || tourPausedRef.current) return;
+      const delay = didPlayAudio ? 1500 : 5200;
+      tourAdvanceTimerRef.current = setTimeout(() => {
+        if (tourGenRef.current !== currentGen) return;
+        if (!tourActiveRef.current || tourPausedRef.current) return;
+        runTourStop(index + 1);
+      }, delay);
+    };
+
+    if (speakRepliesRef.current) {
+      void speakText(stop.narration, msgId, true, undefined, scheduleNext);
+    } else {
+      scheduleNext(false);
+    }
+  }
+
+  function startTour() {
+    onClose();
+    setDocked(true);
+    dockedRef.current = true;
+    runTourStop(0);
+  }
+
+  function handleToggleTourPause() {
+    if (!tourActiveRef.current) return;
+    if (tourPausedRef.current) {
+      setTourPaused(false);
+      tourPausedRef.current = false;
+      runTourStop(tourIndexRef.current);
+    } else {
+      tourGenRef.current += 1;
+      clearTourTimers();
+      stopSpeaking();
+      setTourPaused(true);
+      tourPausedRef.current = true;
+    }
+  }
+
+  function handleSkipTourStop() {
+    if (!tourActiveRef.current) return;
+    stopSpeaking();
+    runTourStop(tourIndexRef.current + 1);
+  }
+
+  function executeAction(action: AssistantAction | null | undefined, replyText: string) {
+    if (!action) return false;
+
+    if (action.type === "start_tour") {
+      startTour();
+      return true;
+    }
+
+    if (action.type === "stop_tour") {
+      stopTour(true);
+      setDockCaption(replyText);
+      return false;
+    }
+
+    if (action.type === "navigate") {
+      stopTour(true);
+      setDocked(true);
+      dockedRef.current = true;
+      setDockCaption(replyText);
+      onClose();
+      performNavigate(action.path);
+      return false;
+    }
+
+    if (action.type === "scroll") {
+      setDocked(true);
+      dockedRef.current = true;
+      setDockCaption(replyText);
+      onClose();
+      performScroll(action.direction);
+      return false;
+    }
+
+    return false;
+  }
+
   async function sendMessage(
     rawText: string,
-    options?: { fromVoice?: boolean }
+    options?: { fromVoice?: boolean; fromDock?: boolean }
   ) {
     const text = rawText.trim();
     if (!text || isLoading) return;
@@ -412,6 +766,17 @@ export default function VoiceChatbot({
     setIsLoading(true);
     setVoiceNotice(null);
 
+    if (options?.fromDock) {
+      setDockCaption(`Memproses: "${text}"`);
+    }
+
+    // Fast-path: instant 0ms response for Tur Otomatis Web chip
+    if (/^tur\s+otomatis\s+web$/i.test(text)) {
+      setIsLoading(false);
+      startTour();
+      return;
+    }
+
     try {
       const response = await fetch("/api/gemini", {
         method: "POST",
@@ -419,12 +784,14 @@ export default function VoiceChatbot({
         body: JSON.stringify({
           message: text,
           previousInteractionId: interactionId ?? undefined,
+          currentPath: pathname,
         }),
       });
       const data = (await response.json()) as {
         reply?: string;
         source?: ReplySource;
         interactionId?: string | null;
+        action?: AssistantAction | null;
         error?: string;
       };
 
@@ -448,8 +815,18 @@ export default function VoiceChatbot({
         },
       ]);
 
+      const startedTour = executeAction(data.action, replyText);
+      if (startedTour) {
+        return;
+      }
+
+      setDockCaption(replyText);
+
       const autoSpeak =
-        Boolean(options?.fromVoice) || (mode === "voice" && speakReplies);
+        Boolean(options?.fromVoice) ||
+        Boolean(options?.fromDock) ||
+        Boolean(data.action) ||
+        (mode === "voice" && speakRepliesRef.current);
       void speakText(replyText, assistantId, autoSpeak);
     } catch {
       const errText = `Koneksi sedang terganggu. Anda tetap dapat menghubungi kami langsung lewat WhatsApp ${WHATSAPP_DISPLAY}.`;
@@ -463,7 +840,8 @@ export default function VoiceChatbot({
           source: "fallback",
         },
       ]);
-      if (options?.fromVoice) {
+      setDockCaption(errText);
+      if (options?.fromVoice || options?.fromDock) {
         void speakText(errText, errId, true);
       }
     } finally {
@@ -471,7 +849,7 @@ export default function VoiceChatbot({
     }
   }
 
-  function handleToggleVoice() {
+  function handleToggleVoice(fromDock = false) {
     if (!voiceSupported) return;
 
     if (isListening) {
@@ -482,6 +860,13 @@ export default function VoiceChatbot({
 
     const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Ctor) return;
+
+    if (tourActiveRef.current && !tourPausedRef.current) {
+      tourGenRef.current += 1;
+      clearTourTimers();
+      setTourPaused(true);
+      tourPausedRef.current = true;
+    }
 
     stopSpeaking();
     finalVoiceTranscriptRef.current = "";
@@ -530,7 +915,7 @@ export default function VoiceChatbot({
         const captured = finalVoiceTranscriptRef.current.trim();
         finalVoiceTranscriptRef.current = "";
         if (captured) {
-          void sendMessage(captured, { fromVoice: true });
+          void sendMessage(captured, { fromVoice: true, fromDock });
         }
       };
 
@@ -575,15 +960,19 @@ export default function VoiceChatbot({
     ? "Sedang berbicara (id-ID)"
     : "Siap Memandu • id-ID";
 
+  const currentTourStop = TOUR_STOPS[tourIndex] ?? TOUR_STOPS[0];
+  const showMiniDock = !open && (docked || tourActive);
+
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Si Canting — Pemandu Suara & Chat Kenanga Batik"
-        >
+    <>
+      <AnimatePresence>
+        {open && (
+          <div
+            className="fixed inset-0 z-[60] flex justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Si Canting — Pemandu Suara & Chat Kenanga Batik"
+          >
           {/* Soft dimmed backdrop (click to close) */}
           <motion.button
             type="button"
@@ -811,7 +1200,7 @@ export default function VoiceChatbot({
                     ) : (
                       <button
                         type="button"
-                        onClick={handleToggleVoice}
+                        onClick={() => handleToggleVoice(false)}
                         disabled={!voiceSupported || isLoading}
                         aria-label={
                           isListening ? "Selesai bicara" : "Ketuk untuk bicara"
@@ -867,36 +1256,56 @@ export default function VoiceChatbot({
                   )}
                 </div>
 
-                {/* 3 Quick Voice Topic Chips */}
+                {/* Quick Voice Topic Chips */}
                 <div className="mt-3 flex w-full flex-wrap justify-center gap-1.5">
-                  {VOICE_TOPICS.map((topic) => (
-                    <button
-                      key={topic}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => void sendMessage(topic, { fromVoice: true })}
-                      className="cursor-pointer rounded-full border border-[#d6c2a5] bg-[#ffffff] px-3 py-1.5 text-[11px] font-bold text-[#3f251b] shadow-xs transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-[#fffbf4] disabled:opacity-50"
-                    >
-                      {topic}
-                    </button>
-                  ))}
+                  {VOICE_TOPICS.map((topic) => {
+                    const isTourChip = topic === "Tur Otomatis Web";
+                    return (
+                      <button
+                        key={topic}
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void sendMessage(topic, { fromVoice: true })}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-xs transition-colors disabled:opacity-50 ${
+                          isTourChip
+                            ? "border border-[#6e1412] bg-[#6e1412] text-[#fffbf4] hover:bg-[#4a1812]"
+                            : "border border-[#d6c2a5] bg-[#ffffff] text-[#3f251b] hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-[#fffbf4]"
+                        }`}
+                      >
+                        {isTourChip && (
+                          <Compass className="h-3 w-3 text-[#e8be76]" aria-hidden="true" />
+                        )}
+                        <span>{topic}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
               /* TAB 2: Full-Height Mode Chat with Distinct Layered Tones */
               <>
                 <div className="flex gap-1.5 overflow-x-auto border-b border-[#d9c7ac] bg-[#fcf9f3] px-3.5 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {QUICK_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => void sendMessage(prompt)}
-                      className="shrink-0 cursor-pointer rounded-full border border-[#d8c4a6] bg-[#ffffff] px-3 py-1.5 text-[11px] font-semibold text-[#3a1f16] shadow-xs transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-[#fffbf4] disabled:opacity-50"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                  {QUICK_PROMPTS.map((prompt) => {
+                    const isTourChip = prompt === "Tur Otomatis Web";
+                    return (
+                      <button
+                        key={prompt}
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void sendMessage(prompt)}
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-xs transition-colors disabled:opacity-50 ${
+                          isTourChip
+                            ? "border border-[#6e1412] bg-[#6e1412] text-[#fffbf4] hover:bg-[#4a1812]"
+                            : "border border-[#d8c4a6] bg-[#ffffff] text-[#3a1f16] hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-[#fffbf4]"
+                        }`}
+                      >
+                        {isTourChip && (
+                          <Compass className="h-3 w-3 text-[#e8be76]" aria-hidden="true" />
+                        )}
+                        <span>{prompt}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {(isListening || isSpeaking || isPreparingVoice) && (
@@ -1101,7 +1510,7 @@ export default function VoiceChatbot({
                 >
                   <button
                     type="button"
-                    onClick={handleToggleVoice}
+                    onClick={() => handleToggleVoice(false)}
                     disabled={!voiceSupported || isLoading}
                     title={
                       voiceSupported
@@ -1153,5 +1562,198 @@ export default function VoiceChatbot({
         </div>
       )}
     </AnimatePresence>
+
+      {/* Persistent Floating Mini Co-Pilot Dock (Hands-Free Navigation & Auto-Tour) */}
+      <AnimatePresence>
+        {showMiniDock && (
+          <motion.section
+            key="canting-mini-dock"
+            aria-label="Dock Pemandu Suara Si Canting"
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.96 }}
+            transition={{ duration: prefersReduced ? 0 : 0.24 }}
+            className="fixed bottom-3 left-3 right-3 z-[70] isolate overflow-hidden rounded-2xl border-[1.5px] border-[#c88a3b]/80 bg-[#fbf7f0] text-[#2b1814] shadow-[0_18px_48px_-12px_rgba(26,13,10,0.48)] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[360px]"
+          >
+            {/* Compact Espresso Header */}
+            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#2b1814] via-[#3a1914] to-[#4a1812] px-3 py-2 text-[#fbf7f0]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#c88a3b]/85 bg-[#4a1812]">
+                  <SiCantingMascot mood={mascotMood} variant="avatar" size={28} />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute bottom-0 right-0 h-2 w-2 rounded-full border border-[#2b1814] ${
+                      isListening
+                        ? "animate-ping bg-[#e8b872]"
+                        : isSpeaking
+                        ? "animate-pulse bg-[#c88a3b]"
+                        : isLoading
+                        ? "animate-pulse bg-[#f5dca8]"
+                        : "bg-emerald-500"
+                    }`}
+                  />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-extrabold leading-tight tracking-wide text-[#f7dca4]">
+                    {tourActive
+                      ? `Tur ${tourIndex + 1}/${TOUR_STOPS.length} • ${currentTourStop.label}`
+                      : "Mode Pemandu Suara"}
+                  </p>
+                  <p className="truncate text-[10px] text-[#fbf7f0]/80">
+                    {isListening
+                      ? "Mendengarkan perintah suara..."
+                      : isLoading
+                      ? "Si Canting memproses..."
+                      : isPreparingVoice
+                      ? "Menyiapkan suara studio..."
+                      : isSpeaking
+                      ? "Sedang memandu (id-ID)"
+                      : tourActive && tourPaused
+                      ? "Tur dijeda"
+                      : "Siap menerima perintah"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onReopen?.("voice")}
+                  aria-label="Buka panel Si Canting penuh"
+                  title="Buka Panel"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-bold text-[#fbf7f0] transition-colors hover:bg-white/20 sm:py-1.5"
+                >
+                  <Maximize2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Buka</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseDock}
+                  aria-label="Tutup dock pemandu"
+                  title="Tutup"
+                  className="cursor-pointer rounded-full p-2 text-[#fbf7f0]/80 transition-colors hover:bg-white/15 hover:text-[#fbf7f0]"
+                >
+                  <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Caption + Route Pill */}
+            <div className="px-3 pt-2.5 pb-2">
+              <div className="flex items-start justify-between gap-2">
+                <p className="line-clamp-2 text-[11.5px] leading-snug text-[#2b1814]">
+                  {isListening
+                    ? interimTranscript || "Ucapkan perintah, misal: 'scroll ke bawah' atau 'buka koleksi'..."
+                    : dockCaption}
+                </p>
+                <span className="shrink-0 rounded-full border border-[#d6c2a5] bg-[#f2e8da] px-2 py-0.5 text-[9.5px] font-bold text-[#4a1812]">
+                  {pathname}
+                </span>
+              </div>
+            </div>
+
+            {/* Controls Row */}
+            <div className="flex items-center gap-1.5 border-t border-[#e2d3bc] bg-[#f5ede0] px-3 py-2">
+              <button
+                type="button"
+                onClick={() => handleToggleVoice(true)}
+                disabled={!voiceSupported || isLoading}
+                aria-label={isListening ? "Selesai bicara" : "Bicara perintah ke Si Canting"}
+                title={voiceSupported ? "Bicara (id-ID)" : "Gunakan Chrome/Edge untuk suara"}
+                className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                  isListening
+                    ? "animate-pulse bg-[#2b1814] text-[#e8be76] ring-2 ring-[#6e1412]/40"
+                    : "bg-[#6e1412] text-[#fffbf4] shadow-xs hover:bg-[#4a1812]"
+                }`}
+              >
+                {voiceSupported ? (
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <MicOff className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+
+              {tourActive ? (
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <button
+                    type="button"
+                    onClick={handleToggleTourPause}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#2b1814] transition-colors hover:bg-[#e7d9c3]"
+                  >
+                    {tourPaused ? (
+                      <>
+                        <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                        <span>Lanjut</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3 w-3" aria-hidden="true" />
+                        <span>Jeda</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSkipTourStop}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#4a1812] px-2.5 py-1.5 text-[11px] font-bold text-[#fffbf4] transition-colors hover:bg-[#6e1412]"
+                  >
+                    <span>Lewati</span>
+                    <SkipForward className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopTour(true);
+                      stopSpeaking();
+                    }}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6e1412] transition-colors hover:bg-[#6e1412] hover:text-white"
+                  >
+                    <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                    <span>Stop</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <button
+                    type="button"
+                    onClick={() => performScroll("down")}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3f251b] transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-white"
+                  >
+                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    <span>Turun</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => performScroll("up")}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3f251b] transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-white"
+                  >
+                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    <span>Naik</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startTour}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#4a1812] px-2.5 py-1.5 text-[11px] font-bold text-[#fffbf4] transition-colors hover:bg-[#6e1412]"
+                  >
+                    <Compass className="h-3 w-3 text-[#e8be76]" aria-hidden="true" />
+                    <span>Tur Web</span>
+                  </button>
+                  {(isSpeaking || isPreparingVoice) && (
+                    <button
+                      type="button"
+                      onClick={stopSpeaking}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#6e1412]/40 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6e1412] hover:bg-[#6e1412] hover:text-white"
+                    >
+                      <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                      <span>Stop</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

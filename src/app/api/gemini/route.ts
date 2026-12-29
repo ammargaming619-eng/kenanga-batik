@@ -14,6 +14,29 @@ const RATE_LIMIT_MAX_REQUESTS = 20;
 const HELIUM_COOLDOWN_MS = 15 * 60_000;
 const MAX_INTERACTION_MODEL_ENTRIES = 200;
 
+export type AssistantAction =
+  | { type: "navigate"; path: string; label: string }
+  | { type: "scroll"; direction: "down" | "up" | "top" | "bottom" }
+  | { type: "start_tour" }
+  | { type: "stop_tour" };
+
+const ALLOWED_NAV_ROUTES: Record<string, string> = {
+  "/": "Beranda",
+  "/koleksi": "Katalog 26 Motif",
+  "/koleksi?kategori=Tulis": "Koleksi Batik Tulis",
+  "/koleksi?kategori=Cap": "Koleksi Batik Cap",
+  "/koleksi?kategori=Kombinasi": "Koleksi Batik Kombinasi",
+  "/koleksi?kategori=Custom+Ukuran": "Koleksi Custom Ukuran",
+  "/pameran-3d": "Pameran Undagi 3D",
+  "/jejak": "Akar & Jejak",
+  "/pengrajin": "Jurnal Pengrajin",
+  "/pengrajin#galeri-dokumentasi": "Galeri Dokumentasi",
+  "/custom": "Studio Batik Custom",
+};
+
+const ALLOWED_SCROLL_DIRECTIONS = new Set(["down", "up", "top", "bottom"]);
+const ACTION_TAG_REGEX = /\[\[ACTION:([A-Z_]+)(?::([^\]]+))?\]\]/g;
+
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
 const interactionModelMap = new Map<string, "gemini-helium" | "gemini-3.5-flash-lite">();
 let heliumCooldownUntil = 0;
@@ -102,8 +125,177 @@ ${buildPriceSummaryText()}
   • Pameran 3D Virtual (Pameran Undagi) dengan toggle Mode Galeri 2D ringan.
   • Kalkulator Kain Custom & Studio Desain Motif Custom (/custom) untuk menggambar/mengecap motif sendiri di kain polos, ekspor PNG/JPG, hitung estimasi harga, lalu kirim ke WhatsApp ${WHATSAPP_DISPLAY}.
 
+Navigasi & kendali 2 arah (pengganti mouse):
+Kamu bisa memindahkan halaman, menggulir layar, atau memulai tur otomatis 5 halaman. Jika pengguna meminta tindakan itu, tulis balasan ramah 1–2 kalimat lalu akhiri dengan TEPAT SATU tag ini di baris paling akhir:
+- [[ACTION:NAVIGATE:<path>]] dengan <path> WAJIB salah satu: /, /koleksi, /koleksi?kategori=Tulis, /koleksi?kategori=Cap, /koleksi?kategori=Kombinasi, /koleksi?kategori=Custom+Ukuran, /pameran-3d, /jejak, /pengrajin, /pengrajin#galeri-dokumentasi, /custom
+- [[ACTION:SCROLL:down]] atau [[ACTION:SCROLL:up]] atau [[ACTION:SCROLL:top]] atau [[ACTION:SCROLL:bottom]]
+- [[ACTION:START_TOUR]] untuk tur otomatis keliling website
+- [[ACTION:STOP_TOUR]] untuk menghentikan tur otomatis
+Jika pengguna hanya bertanya informasi (misal harga/sejarah) tanpa meminta pindah halaman, gulir layar, atau tur, JANGAN tambahkan tag ACTION.
+
 Jika pertanyaan berada di luar konteks batik/Kenanga Batik, arahkan kembali dengan sopan dan tawarkan bantuan seputar koleksi, harga, ukuran kain, lokasi, atau pemesanan WhatsApp.
 `.trim();
+
+function sanitizeCurrentPath(raw: unknown): string {
+  if (typeof raw !== "string") return "/";
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/")) return "/";
+  return trimmed.slice(0, 80);
+}
+
+function detectExplicitAction(rawUserMessage: string): AssistantAction | null {
+  const q = rawUserMessage.toLowerCase().trim();
+  if (!q) return null;
+
+  if (/(henti(kan)?|stop|berhenti|cukup|matikan)\s+(tur|tour|jelajah)/.test(q)) {
+    return { type: "stop_tour" };
+  }
+
+  if (
+    /(tur\s*otomatis|mulai\s*tur|start\s*tour|tour\s*otomatis|ajak\s*(aku\s*)?(jalan|keliling)|keliling\s*web|jelajahi\s*web|jelajah\s*web|pemandu\s*web|bawa\s*(aku\s*)?keliling)/.test(
+      q
+    )
+  ) {
+    return { type: "start_tour" };
+  }
+
+  if (/(paling\s*atas|balik\s*ke\s*atas|mentok\s*atas|ke\s*awal\s*halaman|scroll\s*top)/.test(q)) {
+    return { type: "scroll", direction: "top" };
+  }
+  if (/(paling\s*bawah|mentok\s*bawah|scroll\s*bottom|ke\s*footer|bagian\s*footer)/.test(q)) {
+    return { type: "scroll", direction: "bottom" };
+  }
+  if (/(scroll\s*(ke\s*)?atas|gulir\s*(ke\s*)?atas|geser\s*(ke\s*)?atas|naik(kan|\s*dikit|\s*ke\s*atas)?|scroll\s*up)/.test(q)) {
+    return { type: "scroll", direction: "up" };
+  }
+  if (/(scroll\s*(ke\s*)?bawah|gulir\s*(ke\s*)?bawah|geser\s*(ke\s*)?bawah|turun(kan|\s*dikit|\s*ke\s*bawah)?|scroll\s*down|lanjut\s*ke\s*bawah)/.test(q)) {
+    return { type: "scroll", direction: "down" };
+  }
+
+  const isPriceQuestion = /(harga|berapa|biaya|tarif|pricelist)/.test(q);
+  const hasNavVerb = /(buka|lihat|pindah|tampil(kan)?|ajak|menuju|ke\s+halaman|masuk|cek|pergi|kunjungi|arah(kan)?|bawa)/.test(
+    q
+  );
+
+  const navWithLabel = (path: string): AssistantAction => ({
+    type: "navigate",
+    path,
+    label: ALLOWED_NAV_ROUTES[path] ?? "Halaman",
+  });
+
+  if (/(pameran\s*3d|undagi|booth\s*3d|ruang\s*3d|virtual\s*3d)/.test(q)) {
+    return navWithLabel("/pameran-3d");
+  }
+  if (/(galeri\s*dokumentasi|video\s*ngelorot|buka\s*galeri|foto\s*produksi)/.test(q)) {
+    return navWithLabel("/pengrajin#galeri-dokumentasi");
+  }
+
+  if (!isPriceQuestion && hasNavVerb) {
+    if (/(batik\s*tulis|kategori\s*tulis)/.test(q)) {
+      return navWithLabel("/koleksi?kategori=Tulis");
+    }
+    if (/(batik\s*cap|kategori\s*cap)/.test(q)) {
+      return navWithLabel("/koleksi?kategori=Cap");
+    }
+    if (/(kombinasi)/.test(q)) {
+      return navWithLabel("/koleksi?kategori=Kombinasi");
+    }
+    if (/(custom\s*ukuran)/.test(q)) {
+      return navWithLabel("/koleksi?kategori=Custom+Ukuran");
+    }
+    if (/(pameran|undagi|3d|virtual)/.test(q)) {
+      return navWithLabel("/pameran-3d");
+    }
+    if (/(galeri|dokumentasi|ngelorot)/.test(q)) {
+      return navWithLabel("/pengrajin#galeri-dokumentasi");
+    }
+    if (/(pengrajin|jurnal|sanggar|proses)/.test(q)) {
+      return navWithLabel("/pengrajin");
+    }
+    if (/(jejak|sejarah|lokasi|peta|alamat)/.test(q)) {
+      return navWithLabel("/jejak");
+    }
+    if (/(custom|kalkulator|gambar|desain|studio)/.test(q)) {
+      return navWithLabel("/custom");
+    }
+    if (/(koleksi|katalog|motif)/.test(q)) {
+      return navWithLabel("/koleksi");
+    }
+    if (/(beranda|home|halaman\s*utama|halaman\s*depan|awal\s*web)/.test(q)) {
+      return navWithLabel("/");
+    }
+  }
+
+  if (/^(\/)?(beranda|home|koleksi|katalog|pameran|jejak|pengrajin|custom)$/.test(q)) {
+    const clean = q.replace(/^\//, "");
+    if (clean === "beranda" || clean === "home") return navWithLabel("/");
+    if (clean === "koleksi" || clean === "katalog") return navWithLabel("/koleksi");
+    if (clean === "pameran") return navWithLabel("/pameran-3d");
+    if (clean === "jejak") return navWithLabel("/jejak");
+    if (clean === "pengrajin") return navWithLabel("/pengrajin");
+    if (clean === "custom") return navWithLabel("/custom");
+  }
+
+  return null;
+}
+
+function extractAction(
+  rawReply: string,
+  rawUserMessage: string
+): { cleanReply: string; action: AssistantAction | null } {
+  let parsedAction: AssistantAction | null = null;
+
+  const cleanReply = rawReply
+    .replace(ACTION_TAG_REGEX, (_, typeRaw: string, valueRaw?: string) => {
+      if (parsedAction) return "";
+      const type = typeRaw.trim().toUpperCase();
+      const val = (valueRaw ?? "").trim();
+
+      if (type === "NAVIGATE" && val && Object.hasOwn(ALLOWED_NAV_ROUTES, val)) {
+        parsedAction = {
+          type: "navigate",
+          path: val,
+          label: ALLOWED_NAV_ROUTES[val],
+        };
+      } else if (type === "SCROLL" && ALLOWED_SCROLL_DIRECTIONS.has(val.toLowerCase())) {
+        parsedAction = {
+          type: "scroll",
+          direction: val.toLowerCase() as "down" | "up" | "top" | "bottom",
+        };
+      } else if (type === "START_TOUR") {
+        parsedAction = { type: "start_tour" };
+      } else if (type === "STOP_TOUR") {
+        parsedAction = { type: "stop_tour" };
+      }
+      return "";
+    })
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return {
+    cleanReply,
+    action: parsedAction ?? detectExplicitAction(rawUserMessage),
+  };
+}
+
+function buildActionFallbackReply(action: AssistantAction): string {
+  if (action.type === "start_tour") {
+    return "Siap! Mari kita mulai Tur Otomatis Kenanga Batik keliling 5 halaman utama. Saya akan membacakan ringkasannya sambil berpindah halaman secara otomatis.";
+  }
+  if (action.type === "stop_tour") {
+    return "Baik, tur otomatis saya hentikan. Anda tetap bisa menekan tombol mikrofon kapan saja untuk pindah halaman atau bertanya.";
+  }
+  if (action.type === "scroll") {
+    const labelMap = {
+      down: "Menggulir layar ke bawah untuk Anda.",
+      up: "Menggulir layar ke atas untuk Anda.",
+      top: "Siap, kembali ke bagian paling atas halaman.",
+      bottom: "Siap, menuju bagian bawah halaman.",
+    };
+    return labelMap[action.direction];
+  }
+  return `Siap! Saya antar langsung ke ${action.label} ya.`;
+}
 
 function buildFallbackReply(rawMessage: string): string {
   const q = rawMessage.toLowerCase();
@@ -245,11 +437,16 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { message?: unknown; previousInteractionId?: unknown };
+  let body: {
+    message?: unknown;
+    previousInteractionId?: unknown;
+    currentPath?: unknown;
+  };
   try {
     body = (await request.json()) as {
       message?: unknown;
       previousInteractionId?: unknown;
+      currentPath?: unknown;
     };
   } catch {
     return NextResponse.json(
@@ -274,6 +471,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const safePath = sanitizeCurrentPath(body.currentPath);
+  const explicitAction = detectExplicitAction(rawMessage);
+  const contextualInput = `[Halaman pengguna saat ini: ${safePath}]\n${rawMessage}`;
+
   const previousInteractionId =
     typeof body.previousInteractionId === "string" &&
     body.previousInteractionId.trim().length > 0
@@ -283,9 +484,12 @@ export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json({
-      reply: buildFallbackReply(rawMessage),
+      reply: explicitAction
+        ? buildActionFallbackReply(explicitAction)
+        : buildFallbackReply(rawMessage),
       source: "fallback" as const,
       interactionId: null,
+      action: explicitAction,
     });
   }
 
@@ -303,7 +507,7 @@ export async function POST(request: Request) {
       const heliumInteraction = await ai.interactions.create(
         {
           model: "gemini-helium",
-          input: rawMessage,
+          input: contextualInput,
           system_instruction: SYSTEM_INSTRUCTION,
           generation_config: {
             thinking_level: "low",
@@ -319,10 +523,14 @@ export async function POST(request: Request) {
       const heliumReply = heliumInteraction.output_text?.trim();
       if (heliumReply) {
         rememberInteractionModel(heliumInteraction.id, "gemini-helium");
+        const { cleanReply, action } = extractAction(heliumReply, rawMessage);
         return NextResponse.json({
-          reply: heliumReply,
+          reply:
+            cleanReply ||
+            (action ? buildActionFallbackReply(action) : buildFallbackReply(rawMessage)),
           source: "gemini" as const,
           interactionId: heliumInteraction.id ?? null,
+          action,
         });
       }
     } catch (error) {
@@ -338,7 +546,7 @@ export async function POST(request: Request) {
     const liteInteraction = await ai.interactions.create(
       {
         model: "gemini-3.5-flash-lite",
-        input: rawMessage,
+        input: contextualInput,
         system_instruction: SYSTEM_INSTRUCTION,
         generation_config: {
           thinking_level: "minimal",
@@ -354,24 +562,34 @@ export async function POST(request: Request) {
     const replyText = liteInteraction.output_text?.trim();
     if (!replyText) {
       return NextResponse.json({
-        reply: buildFallbackReply(rawMessage),
+        reply: explicitAction
+          ? buildActionFallbackReply(explicitAction)
+          : buildFallbackReply(rawMessage),
         source: "fallback" as const,
         interactionId: null,
+        action: explicitAction,
       });
     }
 
     rememberInteractionModel(liteInteraction.id, "gemini-3.5-flash-lite");
+    const { cleanReply, action } = extractAction(replyText, rawMessage);
     return NextResponse.json({
-      reply: replyText,
+      reply:
+        cleanReply ||
+        (action ? buildActionFallbackReply(action) : buildFallbackReply(rawMessage)),
       source: "gemini" as const,
       interactionId: liteInteraction.id ?? null,
+      action,
     });
   } catch (error) {
     console.error("[api/gemini] Falling back to offline FAQ:", error);
     return NextResponse.json({
-      reply: buildFallbackReply(rawMessage),
+      reply: explicitAction
+        ? buildActionFallbackReply(explicitAction)
+        : buildFallbackReply(rawMessage),
       source: "fallback" as const,
       interactionId: null,
+      action: explicitAction,
     });
   }
 }
