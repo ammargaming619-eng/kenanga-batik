@@ -122,19 +122,33 @@ body {
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: kenanga-marquee 64s linear infinite;
+  animation: kenanga-marquee 50s linear infinite;
+  will-change: transform;
 }
 
-.animate-marquee:hover {
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: craft-marquee-ltr 58s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-reverse:hover,
+.animate-marquee-reverse:focus-within {
   animation-play-state: paused;
 }
 
 @keyframes canting-float {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0.5px) rotate(-3.5deg);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-3.5px) rotate(3.5deg);
   }
 }
 
@@ -192,13 +206,14 @@ body {
 }
 
 .canting-float {
-  animation: canting-float 3.2s ease-in-out infinite;
+  transform-origin: center 70%;
+  animation: canting-float 2.1s ease-in-out infinite;
 }
 
 .canting-blink {
   transform-box: fill-box;
   transform-origin: center;
-  animation: canting-blink 4.6s ease-in-out infinite;
+  animation: canting-blink 3.4s ease-in-out infinite;
 }
 
 .canting-talk {
@@ -244,20 +259,20 @@ body {
 
 @keyframes canting-wave-arm {
   0%, 100% {
-    transform: rotate(-7deg);
+    transform: rotate(-14deg);
   }
   50% {
-    transform: rotate(11deg);
+    transform: rotate(22deg);
   }
 }
 
 @keyframes canting-drip {
   0%, 100% {
-    transform: translateY(0px) scale(0.95);
-    opacity: 0.9;
+    transform: translateY(-0.5px) scale(0.9);
+    opacity: 0.88;
   }
   50% {
-    transform: translateY(2px) scale(1.07);
+    transform: translateY(4px) scale(1.16);
     opacity: 1;
   }
 }
@@ -275,13 +290,13 @@ body {
 
 .canting-wave-arm {
   transform-origin: 80px 61px;
-  animation: canting-wave-arm 2.4s ease-in-out infinite;
+  animation: canting-wave-arm 1.5s ease-in-out infinite;
 }
 
 .canting-drip {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: canting-drip 2.2s ease-in-out infinite;
+  animation: canting-drip 1.65s ease-in-out infinite;
 }
 
 .canting-orb-ring {
@@ -313,6 +328,13 @@ body {
   animation-play-state: paused;
 }
 
+.undagi-backdrop-marquee {
+  display: flex;
+  width: max-content;
+  animation: craft-marquee-ltr 34s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .canting-float,
@@ -337,5 +359,11 @@ body {
     flex-wrap: wrap;
     width: 100%;
     justify-content: center;
+  }
+
+  .undagi-backdrop-marquee,
+  .animate-marquee-reverse {
+    animation: none;
+    transform: none;
   }
 }

@@ -76,8 +76,6 @@ export default function HomeEditorialSections({
     mass: 0.65,
   });
 
-  // Layer 1: Faint horizontal typographic drift in plain brown backdrop
-  const backdropDriftX = useTransform(smoothExhibitProgress, [0, 1], ["-6%", "6%"]);
   // Layer 2: Counter-parallax between left text & right folio frame
   const leftParallaxY = useTransform(smoothExhibitProgress, [0, 1], [-18, 18]);
   const rightParallaxY = useTransform(smoothExhibitProgress, [0, 1], [32, -32]);
@@ -289,8 +287,9 @@ export default function HomeEditorialSections({
                       Program Inovasi Seni Nusantara (PISN) 2026
                     </p>
                     <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                      Optimalisasi teknologi tepat guna batik cap&ndash;tie-dye
-                      dan inovasi desain modern (Mei&ndash;November 2026).
+                      Optimalisasi teknologi tepat guna batik cap (tembaga &amp;
+                      cap kertas buatan sendiri), tie-dye, dan inovasi desain
+                      modern (Mei&ndash;November 2026).
                     </p>
                   </div>
                 </div>
@@ -370,14 +369,26 @@ export default function HomeEditorialSections({
         className="relative overflow-hidden border-b border-white/10 bg-[var(--bg-dark-section)] py-20 text-[var(--text-on-dark)] sm:py-28"
         aria-labelledby="pameran-teaser-heading"
       >
-        {/* Layer 1: Faint Typographic Drift in Plain Espresso Backdrop */}
-        <motion.div
+        {/* Layer 1: Faint Seamless Left-to-Right Marquee in Plain Espresso Backdrop */}
+        <div
           aria-hidden="true"
-          style={prefersReduced ? undefined : { x: backdropDriftX }}
-          className="pointer-events-none absolute inset-x-0 top-1/2 z-0 -translate-y-1/2 select-none whitespace-nowrap text-center font-display text-[15vw] font-black uppercase leading-none tracking-[0.06em] text-[#d4a563]/[0.045] will-change-transform"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-0 -translate-y-1/2 select-none overflow-hidden"
         >
-          UNDAGI 2026
-        </motion.div>
+          <div className="undagi-backdrop-marquee">
+            {[0, 1].map((half) => (
+              <div key={half} className="flex shrink-0 items-center">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="pr-[10vw] whitespace-nowrap font-display text-[15vw] font-black uppercase leading-none tracking-[0.06em] text-[#d4a563]/[0.045]"
+                  >
+                    UNDAGI
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
 
         <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
           {/* Thin Editorial Curation Bar */}

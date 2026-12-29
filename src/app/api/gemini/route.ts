@@ -11,7 +11,36 @@ const MAX_MESSAGE_LENGTH = 500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 
+const HELIUM_COOLDOWN_MS = 15 * 60_000;
+const MAX_INTERACTION_MODEL_ENTRIES = 200;
+
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
+const interactionModelMap = new Map<string, "gemini-helium" | "gemini-3.5-flash-lite">();
+let heliumCooldownUntil = 0;
+let cachedAiClient: { key: string; client: GoogleGenAI } | null = null;
+
+function getAiClient(apiKey: string): GoogleGenAI {
+  if (cachedAiClient && cachedAiClient.key === apiKey) {
+    return cachedAiClient.client;
+  }
+  const client = new GoogleGenAI({
+    apiKey,
+  });
+  cachedAiClient = { key: apiKey, client };
+  return client;
+}
+
+function rememberInteractionModel(
+  id: string | undefined,
+  model: "gemini-helium" | "gemini-3.5-flash-lite"
+) {
+  if (!id) return;
+  if (interactionModelMap.size >= MAX_INTERACTION_MODEL_ENTRIES) {
+    const oldestKey = interactionModelMap.keys().next().value;
+    if (oldestKey) interactionModelMap.delete(oldestKey);
+  }
+  interactionModelMap.set(id, model);
+}
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
@@ -44,7 +73,8 @@ function buildPriceSummaryText(): string {
 
 const SYSTEM_INSTRUCTION = `
 Kamu adalah "Si Canting" (Asisten Kenanga AI), asisten digital resmi UMKM Kenanga Batik di Bakulan Wetan, Patalan, Jetis, Bantul, DIY.
-Jawablah dengan Bahasa Indonesia yang hangat, ramah khas Yogyakarta/Bantul, ringkas, dan nyaman didengar saat dibacakan dengan suara (maksimal 3-5 kalimat atau poin singkat).
+Jawablah SELALU dalam Bahasa Indonesia yang hangat, ramah khas Yogyakarta/Bantul, dan sangat ringkas (maksimal 2–3 kalimat pendek atau poin super singkat) agar cepat dijawab dan enak didengarkan saat dibacakan dengan suara.
+Jangan gunakan simbol markdown seperti tanda bintang (**), pagar (#), atau backtick.
 
 Fakta terverifikasi Kenanga Batik (JANGAN mengarang data di luar ini):
 - Berdiri: awal tahun 2024.
@@ -52,6 +82,8 @@ Fakta terverifikasi Kenanga Batik (JANGAN mengarang data di luar ini):
 - Program lanjutan PISN 2026: Karena antusiasme warga yang tinggi, diajukan proposal ke Kemdiktisaintek dalam Program Inovasi Seni Nusantara (PISN) dan disetujui untuk pelaksanaan Mei–November 2026 (optimalisasi teknologi tepat guna batik cap–tie-dye dan inovasi desain modern). Tim dosen terlibat: Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, dan Riza Septriani Dewi, M.Des.
 - Alamat produksi: Bakulan Wetan (RT 07), Patalan, Jetis, Bantul, Daerah Istimewa Yogyakarta (DIY).
 - Pengrajin: 100% dikerjakan ibu-ibu desa Bakulan Wetan secara gotong royong.
+- Teknik Batik Cap: Kenanga Batik memakai 2 jenis alat cap, yaitu cap tembaga dan cap kertas buatan sendiri. Cap kertas dibuat sendiri oleh pengrajin karena lebih ekonomis dan memungkinkan lebih banyak inovasi motif baru.
+- Tahap pelorodan (ngelorot): kain direbus untuk meluruhkan malam setelah pewarnaan hingga motif muncul bersih.
 - Legalitas: Resmi terdaftar NIB dan motif terlindungi HKI/KI (cukup sampaikan sebagai jaminan kepercayaan, JANGAN menyebut nomor dokumen atau data pribadi pemilik).
 - Rekam jejak pameran: Pernah mengikuti Pameran Undagi (25–30 November 2026) yang kini diabadikan menjadi Pameran 3D Virtual di website ini.
 - WhatsApp resmi pemesanan: ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877).
@@ -164,6 +196,16 @@ function buildFallbackReply(rawMessage: string): string {
   }
 
   if (
+    q.includes("cap kertas") ||
+    q.includes("cap tembaga") ||
+    q.includes("stempel") ||
+    q.includes("ngelorot") ||
+    q.includes("pelorodan")
+  ) {
+    return "Untuk teknik Batik Cap, Kenanga Batik memakai 2 jenis cap yaitu cap tembaga dan cap kertas buatan sendiri. Cap kertas dibuat sendiri oleh pengrajin karena lebih hemat biaya dan melahirkan banyak inovasi motif. Setelah pewarnaan, kain juga melalui proses ngelorot (pelorodan malam) agar motif tampil bersih — videonya bisa dilihat di halaman /pengrajin.";
+  }
+
+  if (
     q.includes("nib") ||
     q.includes("hki") ||
     q.includes("legal") ||
@@ -247,18 +289,69 @@ export async function POST(request: Request) {
     });
   }
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const interaction = await ai.interactions.create({
-      model: "gemini-helium",
-      input: rawMessage,
-      system_instruction: SYSTEM_INSTRUCTION,
-      ...(previousInteractionId
-        ? { previous_interaction_id: previousInteractionId }
-        : {}),
-    });
+  const ai = getAiClient(apiKey);
+  const prevModel = previousInteractionId
+    ? interactionModelMap.get(previousInteractionId)
+    : undefined;
 
-    const replyText = interaction.output_text?.trim();
+  const canTryHelium =
+    Date.now() >= heliumCooldownUntil &&
+    (!prevModel || prevModel === "gemini-helium");
+
+  if (canTryHelium) {
+    try {
+      const heliumInteraction = await ai.interactions.create(
+        {
+          model: "gemini-helium",
+          input: rawMessage,
+          system_instruction: SYSTEM_INSTRUCTION,
+          generation_config: {
+            thinking_level: "low",
+            max_output_tokens: 320,
+          },
+          ...(previousInteractionId && prevModel === "gemini-helium"
+            ? { previous_interaction_id: previousInteractionId }
+            : {}),
+        },
+        { timeout: 7_000, maxRetries: 0 }
+      );
+
+      const heliumReply = heliumInteraction.output_text?.trim();
+      if (heliumReply) {
+        rememberInteractionModel(heliumInteraction.id, "gemini-helium");
+        return NextResponse.json({
+          reply: heliumReply,
+          source: "gemini" as const,
+          interactionId: heliumInteraction.id ?? null,
+        });
+      }
+    } catch (error) {
+      heliumCooldownUntil = Date.now() + HELIUM_COOLDOWN_MS;
+      console.warn(
+        "[api/gemini] gemini-helium unavailable, cooling down 15m and failing over to gemini-3.5-flash-lite:",
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
+  try {
+    const liteInteraction = await ai.interactions.create(
+      {
+        model: "gemini-3.5-flash-lite",
+        input: rawMessage,
+        system_instruction: SYSTEM_INSTRUCTION,
+        generation_config: {
+          thinking_level: "minimal",
+          max_output_tokens: 320,
+        },
+        ...(previousInteractionId && prevModel === "gemini-3.5-flash-lite"
+          ? { previous_interaction_id: previousInteractionId }
+          : {}),
+      },
+      { timeout: 10_000, maxRetries: 0 }
+    );
+
+    const replyText = liteInteraction.output_text?.trim();
     if (!replyText) {
       return NextResponse.json({
         reply: buildFallbackReply(rawMessage),
@@ -267,10 +360,11 @@ export async function POST(request: Request) {
       });
     }
 
+    rememberInteractionModel(liteInteraction.id, "gemini-3.5-flash-lite");
     return NextResponse.json({
       reply: replyText,
       source: "gemini" as const,
-      interactionId: interaction.id ?? null,
+      interactionId: liteInteraction.id ?? null,
     });
   } catch (error) {
     console.error("[api/gemini] Falling back to offline FAQ:", error);

@@ -35,7 +35,7 @@ const COLLECTION_OPTIONS: Array<{
   },
   {
     label: "Batik Cap",
-    subtitle: "Cetak Tembaga Tradisional",
+    subtitle: "Cap Tembaga & Cap Kertas Buatan Sendiri",
     value: "Cap",
     href: "/koleksi?kategori=Cap",
   },
@@ -242,17 +242,16 @@ export default function Navbar({
               onClick={() => onOpenAssistant("voice")}
               aria-expanded={assistantOpen}
               aria-label="Buka Asisten Suara & Chat Si Canting"
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#d4a563]/60 bg-[#351a14] py-0.5 pl-0.5 pr-2.5 text-[#fbf4ea] shadow-sm transition-all hover:border-[#e3bc7d] hover:bg-[#462119] active:scale-95 sm:pr-3 lg:gap-2 lg:pr-3.5 ${
+              className={`group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#d4a563]/60 bg-[#351a14] py-1 pl-2.5 pr-3 text-[#fbf4ea] shadow-sm transition-all hover:border-[#e3bc7d] hover:bg-[#462119] active:scale-95 sm:pl-3 sm:pr-3.5 lg:gap-2 ${
                 assistantOpen ? "ring-2 ring-[#e2ba7c]/75" : ""
               }`}
             >
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d4a563]/65 bg-[#4a1812] sm:h-9 sm:w-9">
-                <SiCantingMascot mood="idle" variant="avatar" size={34} />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-[#351a14] bg-emerald-400"
-                />
-              </span>
+              <SiCantingMascot
+                mood="idle"
+                variant="avatar"
+                size={52}
+                className="h-[30px] w-auto shrink-0 transition-transform duration-200 group-hover:scale-110 sm:h-[34px]"
+              />
               <span className="hidden text-xs font-bold tracking-wide text-[#fbf4ea] sm:inline lg:hidden">
                 AI
               </span>

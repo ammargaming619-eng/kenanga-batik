@@ -351,6 +351,35 @@ function InspectPanelContent({
   );
 }
 
+function centerElementInHorizontalScroller(el: HTMLElement | null) {
+  if (!el) return;
+  let parent = el.parentElement;
+  while (
+    parent &&
+    parent !== document.body &&
+    parent !== document.documentElement
+  ) {
+    const style = window.getComputedStyle(parent);
+    const isScrollableX =
+      (style.overflowX === "auto" || style.overflowX === "scroll") &&
+      parent.scrollWidth > parent.clientWidth + 1;
+    if (isScrollableX) {
+      const parentRect = parent.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const targetLeft =
+        parent.scrollLeft +
+        (elRect.left - parentRect.left) -
+        (parent.clientWidth - elRect.width) / 2;
+      parent.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior: "smooth",
+      });
+      return;
+    }
+    parent = parent.parentElement;
+  }
+}
+
 interface GawanganBatikShowcaseProps {
   products: CatalogProduct[];
   onInspectProduct: (product: CatalogProduct) => void;
@@ -363,7 +392,7 @@ export default function GawanganBatikShowcase({
   const sectionRef = useRef<HTMLElement>(null);
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const mode2dClothRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const hasMountedSyncRef = useRef(false);
+  const prevSyncKeyRef = useRef<string | null>(null);
 
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [inView, setInView] = useState(false);
@@ -411,21 +440,21 @@ export default function GawanganBatikShowcase({
     return () => observer.disconnect();
   }, []);
 
-  // Auto-scroll active pill & Mode 2D cloth smoothly into center view on narrow screens
+  // Scroll only the horizontal scroller container when selection actually changes (never hijack window.scrollY)
   useEffect(() => {
-    if (!hasMountedSyncRef.current) {
-      hasMountedSyncRef.current = true;
+    const syncKey = `${activeIndex}:${viewMode}:${webglFailed}`;
+    if (prevSyncKeyRef.current === null) {
+      prevSyncKeyRef.current = syncKey;
       return;
     }
-    const chip = chipRefs.current[activeIndex];
-    if (chip && chip.scrollIntoView) {
-      chip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (prevSyncKeyRef.current === syncKey) {
+      return;
     }
+    prevSyncKeyRef.current = syncKey;
+
+    centerElementInHorizontalScroller(chipRefs.current[activeIndex]);
     if (viewMode === "2d" || webglFailed) {
-      const cloth2d = mode2dClothRefs.current[activeIndex];
-      if (cloth2d && cloth2d.scrollIntoView) {
-        cloth2d.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
+      centerElementInHorizontalScroller(mode2dClothRefs.current[activeIndex]);
     }
   }, [activeIndex, viewMode, webglFailed]);
 

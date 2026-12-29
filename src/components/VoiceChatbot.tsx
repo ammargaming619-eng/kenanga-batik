@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  Loader2,
   MessageCircle,
   MessageSquare,
   Mic,
@@ -77,6 +78,14 @@ const VOICE_TOPICS = [
   "Sejarah & Pameran",
 ] as const;
 
+type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
+
+const VOICE_PERSONAS: ReadonlyArray<{ id: VoicePersonaId; label: string }> = [
+  { id: "Sulafat", label: "Hangat" },
+  { id: "Vindemiatrix", label: "Lembut" },
+  { id: "Achird", label: "Ceria" },
+];
+
 const INITIAL_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
@@ -126,10 +135,20 @@ function pickIndonesianVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
+
+  const isIndo = (v: SpeechSynthesisVoice) => {
+    const lang = v.lang.toLowerCase().replace("_", "-");
+    return lang === "id-id" || /^id\b/.test(lang) || /indonesian|bahasa indonesia/i.test(v.name);
+  };
+
+  const indoVoices = voices.filter(isIndo);
+  if (!indoVoices.length) return null;
+
   return (
-    voices.find((v) => v.lang.toLowerCase() === "id-id") ??
-    voices.find((v) => v.lang.toLowerCase().startsWith("id")) ??
-    null
+    indoVoices.find((v) => /gadis|ardi|natural|neural/i.test(v.name)) ??
+    indoVoices.find((v) => /google bahasa indonesia/i.test(v.name)) ??
+    indoVoices.find((v) => v.lang.toLowerCase().replace("_", "-") === "id-id") ??
+    indoVoices[0]
   );
 }
 
@@ -152,23 +171,34 @@ export default function VoiceChatbot({
   const [isLoading, setIsLoading] = useState(false);
   const [interactionId, setInteractionId] = useState<string | null>(null);
   const [voiceSupported, setVoiceSupported] = useState(false);
-  const [ttsSupported, setTtsSupported] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isPreparingVoice, setIsPreparingVoice] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [selectedVoice, setSelectedVoice] = useState<VoicePersonaId>("Sulafat");
   const [interimTranscript, setInterimTranscript] = useState("");
   const [speakReplies, setSpeakReplies] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const indonesianVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const finalVoiceTranscriptRef = useRef("");
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
   const stopSpeaking = useCallback(() => {
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    setIsPreparingVoice(false);
     setIsSpeaking(false);
     setSpeakingMessageId(null);
   }, []);
@@ -185,26 +215,26 @@ export default function VoiceChatbot({
     const hasSpeech = Boolean(
       window.SpeechRecognition || window.webkitSpeechRecognition
     );
-    const hasTts = "speechSynthesis" in window;
     setVoiceSupported(hasSpeech);
-    setTtsSupported(hasTts);
+    const cache = audioCacheRef.current;
 
-    if (hasTts) {
-      const updateVoice = () => {
-        indonesianVoiceRef.current = pickIndonesianVoice();
-      };
-      updateVoice();
-      window.speechSynthesis.addEventListener("voiceschanged", updateVoice);
-
-      return () => {
-        window.speechSynthesis.removeEventListener("voiceschanged", updateVoice);
-        recognitionRef.current?.stop();
-        window.speechSynthesis.cancel();
-      };
+    // Warm up browser voice list in case fallback TTS is needed
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
     }
 
     return () => {
+      ttsAbortRef.current?.abort();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
       recognitionRef.current?.stop();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      cache.forEach((url) => URL.revokeObjectURL(url));
+      cache.clear();
     };
   }, []);
 
@@ -226,22 +256,32 @@ export default function VoiceChatbot({
     }
   }, [messages, open, isLoading, mode]);
 
-  function speakText(text: string, messageId: string, forceSpeak = false) {
-    if ((!speakReplies && !forceSpeak) || !("speechSynthesis" in window)) return;
+  function speakWithIndonesianBrowserFallback(clean: string, messageId: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setVoiceNotice("Browser ini belum mendukung pemutar suara.");
+      return;
+    }
 
-    const clean = formatTextForSpeech(text);
-    if (!clean) return;
+    const indoVoice = pickIndonesianVoice();
+    if (!indoVoice) {
+      setVoiceNotice(
+        "Suara studio sedang tidak aktif & browser belum memiliki paket suara Bahasa Indonesia."
+      );
+      setIsPreparingVoice(false);
+      setIsSpeaking(false);
+      setSpeakingMessageId(null);
+      return;
+    }
 
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.lang = "id-ID";
-    utterance.rate = 1.0;
-    utterance.pitch = 1.04;
-    if (indonesianVoiceRef.current) {
-      utterance.voice = indonesianVoiceRef.current;
-    }
+    utterance.voice = indoVoice;
+    utterance.lang = indoVoice.lang || "id-ID";
+    utterance.rate = 1.02;
+    utterance.pitch = 1.0;
 
     utterance.onstart = () => {
+      setIsPreparingVoice(false);
       setIsSpeaking(true);
       setSpeakingMessageId(messageId);
     };
@@ -250,11 +290,106 @@ export default function VoiceChatbot({
       setSpeakingMessageId(null);
     };
     utterance.onerror = () => {
+      setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
     };
 
     window.speechSynthesis.speak(utterance);
+  }
+
+  function playStudioAudioUrl(url: string, messageId: string, cleanFallback: string) {
+    const audio = new Audio(url);
+    audioRef.current = audio;
+
+    audio.onplay = () => {
+      setIsPreparingVoice(false);
+      setIsSpeaking(true);
+      setSpeakingMessageId(messageId);
+    };
+    audio.onended = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      setIsSpeaking(false);
+      setSpeakingMessageId(null);
+    };
+    audio.onerror = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      setIsPreparingVoice(false);
+      setIsSpeaking(false);
+      setSpeakingMessageId(null);
+      speakWithIndonesianBrowserFallback(cleanFallback, messageId);
+    };
+
+    void audio.play().catch(() => {
+      setIsPreparingVoice(false);
+      setIsSpeaking(false);
+      setSpeakingMessageId(null);
+      setVoiceNotice("Ketuk tombol Putar Suara untuk mendengarkan jawaban.");
+    });
+  }
+
+  async function speakText(
+    text: string,
+    messageId: string,
+    forceSpeak = false,
+    voiceOverride?: VoicePersonaId
+  ) {
+    if (!speakReplies && !forceSpeak) return;
+
+    const clean = formatTextForSpeech(text);
+    if (!clean) return;
+
+    stopSpeaking();
+    setVoiceNotice(null);
+
+    const activeVoice = voiceOverride ?? selectedVoice;
+    const cacheKey = `${activeVoice}:${clean}`;
+    const cachedUrl = audioCacheRef.current.get(cacheKey);
+    if (cachedUrl) {
+      playStudioAudioUrl(cachedUrl, messageId, clean);
+      return;
+    }
+
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    setIsPreparingVoice(true);
+    setSpeakingMessageId(messageId);
+
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, voice: activeVoice }),
+        signal: controller.signal,
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      if (response.ok && contentType.startsWith("audio/")) {
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+
+        const objectUrl = URL.createObjectURL(blob);
+        audioCacheRef.current.set(cacheKey, objectUrl);
+        playStudioAudioUrl(objectUrl, messageId, clean);
+        return;
+      }
+
+      if (controller.signal.aborted) return;
+      setIsPreparingVoice(false);
+      speakWithIndonesianBrowserFallback(clean, messageId);
+    } catch (error) {
+      if ((error as Error)?.name === "AbortError") return;
+      setIsPreparingVoice(false);
+      speakWithIndonesianBrowserFallback(clean, messageId);
+    } finally {
+      if (ttsAbortRef.current === controller) {
+        ttsAbortRef.current = null;
+      }
+    }
   }
 
   async function sendMessage(
@@ -315,7 +450,7 @@ export default function VoiceChatbot({
 
       const autoSpeak =
         Boolean(options?.fromVoice) || (mode === "voice" && speakReplies);
-      speakText(replyText, assistantId, autoSpeak);
+      void speakText(replyText, assistantId, autoSpeak);
     } catch {
       const errText = `Koneksi sedang terganggu. Anda tetap dapat menghubungi kami langsung lewat WhatsApp ${WHATSAPP_DISPLAY}.`;
       const errId = `e-${Date.now()}`;
@@ -329,7 +464,7 @@ export default function VoiceChatbot({
         },
       ]);
       if (options?.fromVoice) {
-        speakText(errText, errId, true);
+        void speakText(errText, errId, true);
       }
     } finally {
       setIsLoading(false);
@@ -433,7 +568,9 @@ export default function VoiceChatbot({
   const statusText = isListening
     ? "Mendengarkan suara..."
     : isLoading
-    ? "Membuka catatan batik..."
+    ? "Menjawab cepat..."
+    : isPreparingVoice
+    ? "Menyiapkan suara studio..."
     : isSpeaking
     ? "Sedang berbicara (id-ID)"
     : "Siap Memandu • id-ID";
@@ -500,38 +637,36 @@ export default function VoiceChatbot({
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {ttsSupported && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !speakReplies;
-                      setSpeakReplies(next);
-                      if (!next) {
-                        stopSpeaking();
-                      }
-                    }}
-                    title={
-                      speakReplies
-                        ? "Matikan suara otomatis"
-                        : "Aktifkan suara otomatis (id-ID)"
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !speakReplies;
+                    setSpeakReplies(next);
+                    if (!next) {
+                      stopSpeaking();
                     }
-                    aria-label="Toggle suara otomatis"
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-bold transition-colors ${
-                      speakReplies
-                        ? "bg-[#c88a3b]/25 text-[#f7dca4] ring-1 ring-[#c88a3b]/55"
-                        : "text-[#fbf7f0]/70 hover:bg-white/10 hover:text-[#fbf7f0]"
-                    }`}
-                  >
-                    {speakReplies ? (
-                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {speakReplies ? "Suara" : "Sunyi"}
-                    </span>
-                  </button>
-                )}
+                  }}
+                  title={
+                    speakReplies
+                      ? "Matikan suara otomatis"
+                      : "Aktifkan suara otomatis (id-ID)"
+                  }
+                  aria-label="Toggle suara otomatis"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-bold transition-colors ${
+                    speakReplies
+                      ? "bg-[#c88a3b]/25 text-[#f7dca4] ring-1 ring-[#c88a3b]/55"
+                      : "text-[#fbf7f0]/70 hover:bg-white/10 hover:text-[#fbf7f0]"
+                  }`}
+                >
+                  {speakReplies ? (
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {speakReplies ? "Suara" : "Sunyi"}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={handleClose}
@@ -583,6 +718,42 @@ export default function VoiceChatbot({
               </button>
             </div>
 
+            {/* Compact Studio Voice Persona Strip */}
+            <div className="flex items-center justify-between gap-2 border-b border-[#dfd0b8] bg-[#f5ede0] px-3.5 py-1.5 text-[10.5px]">
+              <span className="font-semibold text-[#6b4f3d]">
+                Karakter suara:
+              </span>
+              <div
+                role="group"
+                aria-label="Pilih karakter suara Si Canting"
+                className="flex items-center gap-1"
+              >
+                {VOICE_PERSONAS.map((persona) => {
+                  const isActive = selectedVoice === persona.id;
+                  return (
+                    <button
+                      key={persona.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setSelectedVoice(persona.id);
+                        if (isSpeaking || isPreparingVoice) {
+                          stopSpeaking();
+                        }
+                      }}
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 font-bold transition-colors ${
+                        isActive
+                          ? "bg-[#4a1812] text-[#fffbf4]"
+                          : "bg-white/80 text-[#5a3f30] ring-1 ring-[#d8c4a6] hover:bg-[#e7d9c3]"
+                      }`}
+                    >
+                      {persona.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {mode === "voice" ? (
               /* TAB 1: Centered Hero Mic Stage */
               <div className="flex min-h-0 flex-1 flex-col items-center justify-between bg-[#f2e8da] px-5 pb-5 pt-4">
@@ -596,6 +767,8 @@ export default function VoiceChatbot({
                       ? "Anda Sedang Bicara"
                       : isLoading
                       ? "Si Canting Mencari Info"
+                      : isPreparingVoice
+                      ? "Menyiapkan Suara Studio"
                       : isSpeaking
                       ? "Si Canting Menjawab"
                       : "Siap Ngobrol Suara"}
@@ -608,7 +781,7 @@ export default function VoiceChatbot({
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-0 rounded-full border ${
-                        isListening || isSpeaking
+                        isListening || isSpeaking || isPreparingVoice
                           ? "canting-orb-ring border-[#6e1412]/50"
                           : "border-[#c88a3b]/30"
                       }`}
@@ -616,20 +789,24 @@ export default function VoiceChatbot({
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-3 rounded-full border ${
-                        isListening || isSpeaking
+                        isListening || isSpeaking || isPreparingVoice
                           ? "canting-orb-ring-delay border-[#c88a3b]/55"
                           : "border-[#6e1412]/18"
                       }`}
                     />
 
-                    {isSpeaking ? (
+                    {isSpeaking || isPreparingVoice ? (
                       <button
                         type="button"
                         onClick={stopSpeaking}
                         aria-label="Hentikan suara Si Canting"
                         className="relative z-10 flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-[#2b1814] text-[#fffbf4] shadow-[0_16px_32px_-8px_rgba(43,24,20,0.65)] ring-[6px] ring-[#c88a3b]/30 transition-transform hover:scale-105 active:scale-95"
                       >
-                        <Square className="h-8 w-8 fill-current" aria-hidden="true" />
+                        {isPreparingVoice ? (
+                          <Loader2 className="h-9 w-9 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Square className="h-8 w-8 fill-current" aria-hidden="true" />
+                        )}
                       </button>
                     ) : (
                       <button
@@ -722,7 +899,7 @@ export default function VoiceChatbot({
                   ))}
                 </div>
 
-                {(isListening || isSpeaking) && (
+                {(isListening || isSpeaking || isPreparingVoice) && (
                   <div
                     className={`flex items-center justify-between gap-2.5 border-b px-4 py-2 text-[11px] font-semibold ${
                       isListening
@@ -746,6 +923,8 @@ export default function VoiceChatbot({
                         {isListening
                           ? interimTranscript ||
                             "Mendengarkan suara Anda (id-ID)..."
+                          : isPreparingVoice
+                          ? "Menyiapkan suara studio..."
                           : "Si Canting sedang berbicara..."}
                       </span>
                     </div>
@@ -769,6 +948,8 @@ export default function VoiceChatbot({
                 <div className="flex-1 space-y-3.5 overflow-y-auto bg-[#efe5d6] px-4 py-4">
                   {messages.map((msg) => {
                     const isUser = msg.role === "user";
+                    const isThisPreparing =
+                      speakingMessageId === msg.id && isPreparingVoice;
                     const isThisSpeaking =
                       speakingMessageId === msg.id && isSpeaking;
                     const action =
@@ -827,41 +1008,47 @@ export default function VoiceChatbot({
                                   ? "Gemini AI"
                                   : "Info Cepat"}
                               </span>
-                              {ttsSupported && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (isThisSpeaking) {
-                                      stopSpeaking();
-                                    } else {
-                                      speakText(msg.text, msg.id, true);
-                                    }
-                                  }}
-                                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                                    isThisSpeaking
-                                      ? "bg-[#4a1812] text-[#fbf7f0]"
-                                      : "bg-[#f4e8d4] text-[#4a1812] ring-1 ring-[#d8c4a6] hover:bg-[#4a1812] hover:text-[#fffbf4]"
-                                  }`}
-                                >
-                                  {isThisSpeaking ? (
-                                    <>
-                                      <Square
-                                        className="h-2.5 w-2.5 fill-current"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Hentikan</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Volume2
-                                        className="h-2.5 w-2.5"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Putar Suara</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isThisSpeaking || isThisPreparing) {
+                                    stopSpeaking();
+                                  } else {
+                                    void speakText(msg.text, msg.id, true);
+                                  }
+                                }}
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                                  isThisSpeaking || isThisPreparing
+                                    ? "bg-[#4a1812] text-[#fbf7f0]"
+                                    : "bg-[#f4e8d4] text-[#4a1812] ring-1 ring-[#d8c4a6] hover:bg-[#4a1812] hover:text-[#fffbf4]"
+                                }`}
+                              >
+                                {isThisPreparing ? (
+                                  <>
+                                    <Loader2
+                                      className="h-2.5 w-2.5 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Menyiapkan...</span>
+                                  </>
+                                ) : isThisSpeaking ? (
+                                  <>
+                                    <Square
+                                      className="h-2.5 w-2.5 fill-current"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Hentikan</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2
+                                      className="h-2.5 w-2.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Putar Suara</span>
+                                  </>
+                                )}
+                              </button>
                             </div>
                           )}
                         </div>

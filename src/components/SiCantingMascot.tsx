@@ -37,18 +37,19 @@ export default function SiCantingMascot({
   return (
     <svg
       width={size}
-      height={isFull ? Math.round((size * 110) / 120) : size}
-      viewBox={isFull ? "0 0 120 110" : "11 16 96 80"}
+      height={isFull ? Math.round((size * 110) / 120) : Math.round((size * 66) / 111)}
+      viewBox={isFull ? "0 0 120 110" : "7 24 111 66"}
       fill="none"
+      shapeRendering="geometricPrecision"
       role="img"
       aria-label={`Maskot Si Canting (${mood})`}
       className={`${mood === "idle" ? "canting-float" : ""} shrink-0 ${className}`}
     >
       <defs>
         <linearGradient id={bodyGradId} x1="34" y1="38" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#e8b872" />
-          <stop offset="48%" stopColor="#c88a3b" />
-          <stop offset="100%" stopColor="#8d5520" />
+          <stop offset="0%" stopColor="#f5cb85" />
+          <stop offset="48%" stopColor="#d89643" />
+          <stop offset="100%" stopColor="#9e5f23" />
         </linearGradient>
 
         <linearGradient id={spoutGradId} x1="12" y1="34" x2="40" y2="66" gradientUnits="userSpaceOnUse">
@@ -64,9 +65,9 @@ export default function SiCantingMascot({
         </linearGradient>
 
         <linearGradient id={baseGradId} x1="32" y1="68" x2="82" y2="88" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#65231a" />
-          <stop offset="60%" stopColor="#4a1812" />
-          <stop offset="100%" stopColor="#2b1814" />
+          <stop offset="0%" stopColor="#872e20" />
+          <stop offset="60%" stopColor="#631d15" />
+          <stop offset="100%" stopColor="#3e130e" />
         </linearGradient>
 
         <radialGradient id={waxGradId} cx="50%" cy="45%" r="60%">
@@ -279,6 +280,14 @@ export default function SiCantingMascot({
           strokeWidth="1.8"
           fill="none"
         />
+        <path
+          d="M35 76.5 Q57 88, 79 76.5"
+          stroke="#f3cf8c"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.55"
+        />
       </g>
 
       {/* Top Molten-Wax Rim Opening */}
@@ -310,8 +319,8 @@ export default function SiCantingMascot({
             strokeWidth="2.1"
             strokeLinejoin="round"
           />
-          {mood === "idle" && isFull && (
-            <g stroke="#c88a3b" strokeWidth="1.8" strokeLinecap="round" opacity="0.75">
+          {mood === "idle" && (
+            <g stroke="#e8b872" strokeWidth="1.8" strokeLinecap="round" opacity="0.85">
               <path d="M102.5 46 C104.5 49, 104 53, 101.8 55.5" />
               <path d="M106 48.5 C107.6 51, 107.2 54.5, 105.5 56.8" />
             </g>

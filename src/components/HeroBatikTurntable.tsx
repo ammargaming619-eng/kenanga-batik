@@ -41,7 +41,7 @@ export const TURNTABLE_MOTIFS = [
     fullPrice: "Rp200.000",
     tagline: "Pola kawung klasik bernuansa kuning kunyit",
     summary:
-      "Pola geometris kawung klasik hasil cap tembaga dalam nuansa kuning kunyit hangat yang rapi untuk busana harian maupun resmi.",
+      "Pola geometris kawung klasik hasil cap tembaga maupun cap kertas buatan sendiri dalam nuansa kuning kunyit hangat yang rapi untuk busana harian maupun resmi.",
     imageUrl: "/images/produk/kawung-emas-bantul.jpg",
     alt: "Kain Batik Kawung Emas Bantul warna kuning keemasan klasik",
   },

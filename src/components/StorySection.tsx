@@ -15,8 +15,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   Award,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   GraduationCap,
   MapPin,
   MessageCircle,
@@ -40,6 +42,7 @@ interface DocumentationPhoto {
   caption: string;
   imageUrl: string;
   location: string;
+  focalPoint?: string;
 }
 
 const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
@@ -54,6 +57,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Garis-garis motif gunungan dan bambu dilukis perlahan menggunakan canting tembaga berisi malam panas langsung di atas bentangan kain putih.",
     imageUrl: "/images/produksi/nyanting-gunungan-bambu.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    focalPoint: "object-[center_20%]",
   },
   {
     id: "nyanting-02",
@@ -65,6 +69,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Kain dibentangkan di gawangan kayu agar tarikan garis malam tetap presisi, halus, dan tidak menetes di luar pola.",
     imageUrl: "/images/produksi/membatik-gawangan.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    focalPoint: "object-[center_20%]",
   },
   {
     id: "nyanting-03",
@@ -76,6 +81,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Suasana teduh di halaman rumah pengrajin menjadi ruang kerja sekaligus silaturahmi hangat antarwarga saat menyelesaikan pesanan kain.",
     imageUrl: "/images/produksi/membatik-teras-desa.jpg",
     location: "Bakulan Wetan, Patalan",
+    focalPoint: "object-[center_55%]",
   },
   {
     id: "nyanting-04",
@@ -104,9 +110,9 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "06",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
-    title: "Persiapan Wajan Malam & Stempel Cap Tembaga",
+    title: "Persiapan Wajan Malam, Cap Tembaga & Cap Kertas",
     caption:
-      "Suhu malam panas di wajan diatur stabil agar stempel cap tembaga mampu mencetak pengulangan motif secara merata untuk seri Cap & Kombinasi.",
+      "Kenanga Batik menggunakan dua jenis stempel: cap tembaga dan cap kertas buatan sendiri yang lebih ekonomis serta membuka ruang inovasi motif beragam untuk seri Cap & Kombinasi.",
     imageUrl: "/images/produksi/proses-batik-cap.jpg",
     location: "Area Cap, Bakulan Wetan",
   },
@@ -122,6 +128,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Tiga pengrajin mengerjakan satu bentangan kain lebar bersama-sama—cerminan semangat pemberdayaan ekonomi warga desa sejak 2024.",
     imageUrl: "/images/produksi/gotong-royong-bakulan.jpg",
     location: "Pelataran Sanggar Bakulan Wetan",
+    focalPoint: "object-[center_25%]",
   },
   {
     id: "pewarnaan-08",
@@ -155,6 +162,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Bukan hanya ibu-ibu, bapak-bapak dan warga sekitar turut mendampingi kegiatan sanggar agar tradisi membatik tumbuh menjadi milik bersama.",
     imageUrl: "/images/produksi/kebersamaan-warga-nyanting.jpg",
     location: "RT 07 Bakulan Wetan",
+    focalPoint: "object-[center_25%]",
   },
   {
     id: "pewarnaan-11",
@@ -212,6 +220,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Interaksi langsung antara pembuat dan pencinta batik menjadi momen berharga untuk memperkenalkan karakter kain Bakulan Wetan.",
     imageUrl: "/images/pameran/interaksi-pengrajin.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    focalPoint: "object-[center_20%]",
   },
   {
     id: "pameran-16",
@@ -223,6 +232,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Setiap pengunjung yang singgah mendapatkan cerita langsung mengenai teknik pengerjaan, pilihan ukuran kain, hingga perawatan batik.",
     imageUrl: "/images/pameran/penjelasan-motif-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    focalPoint: "object-[center_20%]",
   },
   {
     id: "pameran-17",
@@ -245,6 +255,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Kehadiran pengunjung muda menunjukkan bahwa batik tulis dan kombinasi lokal Bantul tetap relevan dan diminati lintas generasi.",
     imageUrl: "/images/pameran/pengunjung-pameran.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    focalPoint: "object-[center_22%]",
   },
   {
     id: "pameran-19",
@@ -256,6 +267,7 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Para tamu mengamati kehalusan garis canting dan kestabilan warna pada koleksi lembaran kain Kenanga Batik di meja pamer.",
     imageUrl: "/images/pameran/tamu-booth-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    focalPoint: "object-[center_22%]",
   },
   {
     id: "pameran-20",
@@ -267,7 +279,19 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
       "Momen dokumentasi media terhadap booth Kenanga Batik bersama ibu-ibu pengrajin yang bangga memperkenalkan karya desa.",
     imageUrl: "/images/pameran/etalase-kain-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    focalPoint: "object-[center_22%]",
   },
+];
+
+// Curated opening 7 highlights for the default "Semua" tab, matched to Bento aspect ratios
+const CURATED_ALL_IDS: readonly string[] = [
+  "pameran-12", // Lead wide (1600x958 landscape)
+  "nyanting-01", // Tall portrait center (1200x1600 portrait)
+  "nyanting-04", // Stack top-right (1600x1200 landscape)
+  "pewarnaan-11", // Stack bottom-right (1600x1200 landscape)
+  "pewarnaan-08", // Row 2 col 1
+  "pameran-13", // Row 2 col 2 (1600x1200 landscape)
+  "pameran-18", // Row 2 col 3 (1600x1200 landscape)
 ];
 
 const CRAFT_STAGES: readonly {
@@ -296,8 +320,8 @@ const CRAFT_STAGES: readonly {
   },
   {
     step: "03",
-    title: "Mbironi & Cap Malam",
-    subtitle: "Kunci detail & warna",
+    title: "Cap Tembaga, Kertas & Mbironi",
+    subtitle: "Inovasi cap buatan sendiri",
     imageUrl: "/images/produksi/mbironi-kain-marun.jpg",
     batikEdgeUrl: "/images/produk/merak-kenanga.jpg",
     targetCategory: "nyanting",
@@ -326,6 +350,13 @@ const VIDEO_CLIPS = [
     poster: "/images/produksi/gotong-royong-bakulan.jpg",
     duration: "0:22",
     title: "Aktivitas Gotong Royong Pengrajin",
+  },
+  {
+    id: "vid-ngelorot",
+    src: "/videos/proses-ngelorot.mp4",
+    poster: "/images/produksi/proses-ngelorot-poster.jpg",
+    duration: "1:02",
+    title: "Proses Ngelorot (Pelorodan Malam)",
   },
   {
     id: "vid-pameran",
@@ -399,9 +430,103 @@ function FilmstripSprockets() {
   );
 }
 
+function GalleryBentoCard({
+  photo,
+  displayIndex,
+  onClick,
+  variant = "standard",
+  className = "",
+  prefersReduced,
+  eager = false,
+}: {
+  photo: DocumentationPhoto;
+  displayIndex: number;
+  onClick: () => void;
+  variant?: "lead" | "tall" | "stacked" | "standard";
+  className?: string;
+  prefersReduced: boolean;
+  eager?: boolean;
+}) {
+  const displayNumber = String(displayIndex + 1).padStart(2, "0");
+  const isLead = variant === "lead";
+  const isCompact = variant === "stacked";
+
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.4,
+        delay: Math.min(displayIndex, 6) * 0.04,
+        ease: "easeOut",
+      }}
+      className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-[#e7dccb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c88a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] ${className}`}
+      aria-label={`Perbesar foto ${displayNumber}: ${photo.title}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.imageUrl}
+        alt={photo.title}
+        loading={eager ? "eager" : "lazy"}
+        className={`block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
+          photo.focalPoint ?? "object-center"
+        }`}
+      />
+
+      {/* Subtle bottom scrim strictly for crisp label legibility */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#190d09]/82 via-[#190d09]/22 to-transparent"
+      />
+
+      {/* Top-right Zoom pill (revealed cleanly on hover) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#221410]/80 px-2.5 py-1 text-[11px] font-semibold text-[#fffbf4] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      >
+        <ZoomIn className="h-3 w-3 text-[#d4a563]" />
+        <span className={isCompact ? "hidden xl:inline" : ""}>Perbesar</span>
+      </span>
+
+      {/* Minimal Bottom-Left Editorial Label */}
+      <div
+        className={`absolute inset-x-0 bottom-0 ${
+          isLead ? "p-4 sm:p-5" : isCompact ? "p-3 sm:p-3.5" : "p-3.5 sm:p-4"
+        }`}
+      >
+        <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7d4b7]">
+          <span className="font-display text-[#f3cfa0]">{displayNumber}</span>
+          <span aria-hidden="true">&middot;</span>
+          <span className="truncate">{photo.categoryLabel}</span>
+        </p>
+        <h3
+          className={`mt-0.5 line-clamp-1 font-serif font-bold leading-snug text-[#fffbf4] transition-colors group-hover:text-[#f3cfa0] ${
+            isLead
+              ? "text-base sm:text-xl"
+              : isCompact
+              ? "text-[13px] sm:text-[15px]"
+              : "text-sm sm:text-[16px]"
+          }`}
+        >
+          {photo.title}
+        </h3>
+        {isLead && (
+          <p className="mt-1 hidden line-clamp-1 text-xs leading-relaxed text-[#efe5d7]/85 sm:block">
+            {photo.caption}
+          </p>
+        )}
+      </div>
+    </motion.button>
+  );
+}
+
 export default function StorySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeCategory, setActiveCategory] = useState<PhotoCategory>("semua");
+  const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [playingVideos, setPlayingVideos] = useState<Record<string, boolean>>(
     {}
@@ -420,11 +545,33 @@ export default function StorySection() {
   });
 
   const filteredPhotos = useMemo(() => {
-    if (activeCategory === "semua") return DOCUMENTATION_PHOTOS;
+    if (activeCategory === "semua") {
+      const curated = CURATED_ALL_IDS.map((id) =>
+        DOCUMENTATION_PHOTOS.find((item) => item.id === id)
+      ).filter((item): item is DocumentationPhoto => Boolean(item));
+      const curatedSet = new Set(CURATED_ALL_IDS);
+      const rest = DOCUMENTATION_PHOTOS.filter(
+        (item) => !curatedSet.has(item.id)
+      );
+      return [...curated, ...rest];
+    }
     return DOCUMENTATION_PHOTOS.filter(
       (item) => item.category === activeCategory
     );
   }, [activeCategory]);
+
+  const initialLimit =
+    activeCategory === "semua" || activeCategory === "pameran"
+      ? 7
+      : filteredPhotos.length;
+  const visiblePhotos = showAllPhotos
+    ? filteredPhotos
+    : filteredPhotos.slice(0, initialLimit);
+  const remainingCount = Math.max(
+    0,
+    filteredPhotos.length - visiblePhotos.length
+  );
+  const canExpand = filteredPhotos.length > initialLimit;
 
   const categoryCounts = useMemo(
     () => ({
@@ -442,6 +589,7 @@ export default function StorySection() {
   const handleStageClick = useCallback(
     (category: Exclude<PhotoCategory, "semua">) => {
       setActiveCategory(category);
+      setShowAllPhotos(false);
       setLightboxIndex(null);
       const target = document.getElementById("galeri-dokumentasi");
       if (target) {
@@ -782,7 +930,7 @@ export default function StorySection() {
           <div
             role="tablist"
             aria-label="Filter kategori dokumentasi"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-[13px]"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:gap-x-3 sm:text-[13px]"
           >
             {FILTER_TABS.map((tab, idx) => {
               const isActive = activeCategory === tab.id;
@@ -795,6 +943,7 @@ export default function StorySection() {
                     aria-selected={isActive}
                     onClick={() => {
                       setActiveCategory(tab.id);
+                      setShowAllPhotos(false);
                       setLightboxIndex(null);
                     }}
                     className={`cursor-pointer border-b-2 pb-1 transition-colors ${
@@ -809,7 +958,7 @@ export default function StorySection() {
                   {idx < FILTER_TABS.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="h-1 w-1 rounded-full bg-[#c8b8a2]"
+                      className="hidden h-1 w-1 rounded-full bg-[#c8b8a2] sm:inline-block"
                     />
                   )}
                 </div>
@@ -818,58 +967,167 @@ export default function StorySection() {
           </div>
         </div>
 
-        {/* Clean Airy Masonry (Opsi A — Zero Card Boxes, Zero Batik Strips on Gallery) */}
-        <div className="mt-7 columns-1 gap-6 sm:columns-2 lg:columns-3">
-          {filteredPhotos.map((photo, index) => (
-            <motion.figure
-              key={photo.id}
-              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.08 }}
-              transition={{
-                duration: 0.45,
-                delay: (index % 3) * 0.06,
-                ease: "easeOut",
-              }}
-              className="group mb-7 break-inside-avoid"
-            >
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(index)}
-                className="block w-full cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c88a3b] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--bg-canvas)] rounded-xl"
-                aria-label={`Perbesar foto ${photo.number}: ${photo.title}`}
-              >
-                <div className="relative overflow-hidden rounded-xl bg-[#e7dccb]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo.imageUrl}
-                    alt={photo.title}
-                    loading={index < 3 ? "eager" : "lazy"}
-                    className="block h-auto w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        {/* Curated Editorial Bento Magazine Gallery */}
+        <div className="mt-7 space-y-3 sm:space-y-4">
+          {visiblePhotos.length === 5 ? (
+            /* Symmetrical 5-photo block (Pewarnaan): 1 tall feature + 2x2 sub-grid */
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+              <GalleryBentoCard
+                photo={visiblePhotos[0]}
+                displayIndex={0}
+                onClick={() => setLightboxIndex(0)}
+                variant="lead"
+                prefersReduced={prefersReduced}
+                eager
+                className="aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-[430px]"
+              />
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-6 lg:h-[430px] lg:grid-rows-2">
+                {visiblePhotos.slice(1, 5).map((photo, offset) => (
+                  <GalleryBentoCard
+                    key={photo.id}
+                    photo={photo}
+                    displayIndex={offset + 1}
+                    onClick={() => setLightboxIndex(offset + 1)}
+                    variant="stacked"
+                    prefersReduced={prefersReduced}
+                    className="aspect-[4/3] lg:aspect-auto lg:h-full"
                   />
-                  <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#221410]/80 px-2.5 py-1 text-[11px] font-semibold text-[#fffbf4] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                    <ZoomIn className="h-3 w-3 text-[#d4a563]" aria-hidden="true" />
-                    Perbesar
-                  </span>
-                </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Row 1: 4-Photo Editorial Bento (equal 430px height on desktop) */}
+              {visiblePhotos.length > 0 && (
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
+                  <GalleryBentoCard
+                    photo={visiblePhotos[0]}
+                    displayIndex={0}
+                    onClick={() => setLightboxIndex(0)}
+                    variant="lead"
+                    prefersReduced={prefersReduced}
+                    eager
+                    className="col-span-2 aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-[430px]"
+                  />
 
-                <figcaption className="mt-2.5 px-0.5">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-[11px] font-extrabold text-[#9a6523]">
-                      {photo.number}
-                    </span>
-                    <h3 className="font-serif text-[16px] font-bold leading-snug text-[#221410] transition-colors group-hover:text-[#7a0400]">
-                      {photo.title}
-                    </h3>
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#6d4e3b]">
-                    {photo.caption}
-                  </p>
-                </figcaption>
-              </button>
-            </motion.figure>
-          ))}
+                  {visiblePhotos[1] && (
+                    <GalleryBentoCard
+                      photo={visiblePhotos[1]}
+                      displayIndex={1}
+                      onClick={() => setLightboxIndex(1)}
+                      variant="tall"
+                      prefersReduced={prefersReduced}
+                      eager
+                      className="col-span-2 aspect-[4/3] sm:col-span-1 sm:aspect-[4/5] lg:col-span-3 lg:aspect-auto lg:h-[430px]"
+                    />
+                  )}
+
+                  {(visiblePhotos[2] || visiblePhotos[3]) && (
+                    <div className="col-span-2 grid grid-cols-2 gap-3 sm:col-span-1 sm:grid-cols-1 sm:grid-rows-2 sm:gap-4 lg:col-span-3 lg:h-[430px]">
+                      {visiblePhotos[2] && (
+                        <GalleryBentoCard
+                          photo={visiblePhotos[2]}
+                          displayIndex={2}
+                          onClick={() => setLightboxIndex(2)}
+                          variant="stacked"
+                          prefersReduced={prefersReduced}
+                          eager
+                          className="aspect-[4/3] sm:aspect-auto sm:h-full"
+                        />
+                      )}
+                      {visiblePhotos[3] && (
+                        <GalleryBentoCard
+                          photo={visiblePhotos[3]}
+                          displayIndex={3}
+                          onClick={() => setLightboxIndex(3)}
+                          variant="stacked"
+                          prefersReduced={prefersReduced}
+                          className="aspect-[4/3] sm:aspect-auto sm:h-full"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Row 2+: Balanced Trio / Pair Grid (zero orphan cards on mobile) */}
+              {visiblePhotos.length > 4 && (
+                <div
+                  className={`grid grid-cols-2 gap-3 sm:gap-4 ${
+                    visiblePhotos.length - 4 === 2
+                      ? "lg:grid-cols-2"
+                      : "lg:grid-cols-3"
+                  }`}
+                >
+                  {visiblePhotos.slice(4).map((photo, offset) => {
+                    const realIndex = offset + 4;
+                    const row2Count = visiblePhotos.length - 4;
+                    const isBalancedPair = row2Count === 2;
+                    const isMobileOrphanLast =
+                      row2Count % 2 === 1 && offset === row2Count - 1;
+                    return (
+                      <GalleryBentoCard
+                        key={photo.id}
+                        photo={photo}
+                        displayIndex={realIndex}
+                        onClick={() => setLightboxIndex(realIndex)}
+                        variant="standard"
+                        prefersReduced={prefersReduced}
+                        className={
+                          isBalancedPair
+                            ? "aspect-[16/10]"
+                            : isMobileOrphanLast
+                            ? "col-span-2 aspect-[16/10] lg:col-span-1 lg:aspect-[4/3]"
+                            : "aspect-[4/3]"
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
         </div>
+
+        {/* Clean Expand / Collapse Footer */}
+        {canExpand && (
+          <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-[#dfd2c0] pt-5 sm:flex-row">
+            <p className="text-xs text-[#7b6250]">
+              Menampilkan{" "}
+              <strong className="font-semibold text-[#221410]">
+                {visiblePhotos.length}
+              </strong>{" "}
+              dari{" "}
+              <strong className="font-semibold text-[#221410]">
+                {filteredPhotos.length}
+              </strong>{" "}
+              {activeCategory === "semua" ? "arsip pilihan" : "foto dokumentasi"}
+              . Klik foto mana saja untuk cerita lengkapnya.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAllPhotos((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a1812]/25 bg-[#fffbf4] px-5 py-2 text-xs font-bold text-[#221410] transition-colors hover:border-[#7a0400] hover:bg-[#7a0400] hover:text-[#fffbf4]"
+            >
+              {showAllPhotos ? (
+                <>
+                  <span>Ringkas ke {initialLimit} Foto Pilihan</span>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span>
+                    {activeCategory === "semua"
+                      ? `Lihat Semua ${filteredPhotos.length} Arsip Foto`
+                      : `Lihat Semua ${filteredPhotos.length} Foto Pameran`}{" "}
+                    (+{remainingCount})
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 6. Video Dokumentasi — 35mm Analog Filmstrip Click-to-Play (Image 1) */}
@@ -887,7 +1145,7 @@ export default function StorySection() {
             </p>
           </div>
 
-          <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {VIDEO_CLIPS.map((clip) => {
               const isPlaying = Boolean(playingVideos[clip.id]);
               return (
@@ -905,7 +1163,7 @@ export default function StorySection() {
                           autoPlay
                           playsInline
                           poster={clip.poster}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full bg-[#120a07] object-contain"
                           aria-label={clip.title}
                         >
                           <source src={clip.src} type="video/mp4" />
