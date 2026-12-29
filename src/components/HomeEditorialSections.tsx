@@ -342,6 +342,7 @@ export default function HomeEditorialSections({
         direction="left"
         batikImage="/images/produk/sekar-jagad.jpg"
         ariaLabel="Transisi batik menuju koleksi pilihan"
+        className="bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-elevated)]"
       />
 
       {/* Band 3: Upgraded Expanding Accordion Showcase (6 Standout Motifs + Lookbook Curtains) */}
@@ -361,6 +362,7 @@ export default function HomeEditorialSections({
         direction="right"
         batikImage="/images/produk/parang-klasik.jpg"
         ariaLabel="Transisi batik menuju Pameran Undagi"
+        className="bg-[var(--bg-surface)]"
       />
 
       {/* Band 4: Minimalist Museum Exhibition Folio with 3-Layer Scroll Parallax */}

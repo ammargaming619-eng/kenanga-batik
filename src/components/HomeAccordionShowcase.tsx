@@ -364,7 +364,7 @@ export default function HomeAccordionShowcase({
   return (
     <section
       ref={sectionRef}
-      className="bg-[var(--bg-canvas)] py-16 sm:py-22"
+      className="border-y border-[var(--border-subtle)]/75 bg-[var(--bg-elevated)] bg-mori-weave py-16 sm:py-22"
       aria-labelledby="showcase-heading"
     >
       <div className="mx-auto max-w-[1540px] px-5 sm:px-8 lg:px-10 xl:px-12">
@@ -447,8 +447,8 @@ export default function HomeAccordionShowcase({
                 <div
                   className={`relative flex min-h-0 flex-1 flex-col pt-3 transition-all duration-500 ${
                     isActive
-                      ? "drop-shadow-[0_18px_28px_rgba(34,20,16,0.2)]"
-                      : "drop-shadow-[0_10px_18px_rgba(34,20,16,0.1)] group-hover:-translate-y-1 group-hover:drop-shadow-[0_14px_22px_rgba(34,20,16,0.15)]"
+                      ? "drop-shadow-[0_22px_36px_rgba(34,20,16,0.34)]"
+                      : "drop-shadow-[0_14px_24px_rgba(34,20,16,0.22)] group-hover:-translate-y-1 group-hover:drop-shadow-[0_18px_28px_rgba(34,20,16,0.28)]"
                   }`}
                 >
                   <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
@@ -458,21 +458,25 @@ export default function HomeAccordionShowcase({
                   {/* Outer Architectural Border */}
                   <div
                     style={{ clipPath: JOGLO_CLIP }}
-                    className={`relative flex min-h-0 flex-1 flex-col p-[1.5px] transition-colors duration-300 ${
+                    className={`relative flex min-h-0 flex-1 flex-col transition-colors duration-300 ${
                       isActive
-                        ? "bg-[#7a0400]"
-                        : "bg-[#2a1812]/30 group-hover:bg-[#7a0400]/55"
+                        ? "bg-[#7a0400] p-[3px]"
+                        : "bg-[#5c3926]/70 p-[2px] group-hover:bg-[#7a0400]/85"
                     }`}
                   >
-                    {/* Cream Gallery Mat */}
+                    {/* Bright Ivory Gallery Mat */}
                     <div
                       style={{ clipPath: JOGLO_CLIP }}
-                      className="relative flex min-h-0 flex-1 flex-col bg-[#faf3e8] p-[4px]"
+                      className="relative flex min-h-0 flex-1 flex-col bg-[#fffcf7] p-[4px]"
                     >
                       {/* Inner Hairline */}
                       <div
                         style={{ clipPath: JOGLO_CLIP }}
-                        className="relative flex min-h-0 flex-1 flex-col bg-[#2a1812]/20 p-[1px]"
+                        className={`relative flex min-h-0 flex-1 flex-col transition-colors duration-300 ${
+                          isActive
+                            ? "bg-[#7a0400]/45 p-[1.5px]"
+                            : "bg-[#2a1812]/35 p-[1px]"
+                        }`}
                       >
                         {/* Clipped Theater Stage */}
                         <div
@@ -588,7 +592,7 @@ export default function HomeAccordionShowcase({
                   className={`mt-3.5 border-t-2 pt-2.5 transition-colors duration-300 ${
                     isActive
                       ? "border-[#7a0400]"
-                      : "border-[#d8c8b0] group-hover:border-[#7a0400]/50"
+                      : "border-[#c4ad8f] group-hover:border-[#7a0400]/65"
                   }`}
                 >
                   <div className="flex min-w-0 items-baseline gap-2">
@@ -693,8 +697,8 @@ export default function HomeAccordionShowcase({
                   <div
                     className={`relative flex h-full w-full flex-col pt-3 transition-shadow duration-300 ${
                       isActive
-                        ? "drop-shadow-[0_20px_32px_rgba(34,20,16,0.22)]"
-                        : "drop-shadow-[0_12px_20px_rgba(34,20,16,0.14)]"
+                        ? "drop-shadow-[0_22px_36px_rgba(34,20,16,0.34)]"
+                        : "drop-shadow-[0_14px_24px_rgba(34,20,16,0.22)]"
                     }`}
                   >
                     <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
@@ -703,17 +707,23 @@ export default function HomeAccordionShowcase({
 
                     <div
                       style={{ clipPath: JOGLO_CLIP }}
-                      className={`relative flex min-h-0 flex-1 flex-col p-[1.5px] transition-colors duration-300 ${
-                        isActive ? "bg-[#7a0400]" : "bg-[#2a1812]/30"
+                      className={`relative flex min-h-0 flex-1 flex-col transition-colors duration-300 ${
+                        isActive
+                          ? "bg-[#7a0400] p-[3px]"
+                          : "bg-[#5c3926]/70 p-[2px]"
                       }`}
                     >
                       <div
                         style={{ clipPath: JOGLO_CLIP }}
-                        className="relative flex min-h-0 flex-1 flex-col bg-[#faf3e8] p-[4px]"
+                        className="relative flex min-h-0 flex-1 flex-col bg-[#fffcf7] p-[4px]"
                       >
                         <div
                           style={{ clipPath: JOGLO_CLIP }}
-                          className="relative flex min-h-0 flex-1 flex-col bg-[#2a1812]/20 p-[1px]"
+                          className={`relative flex min-h-0 flex-1 flex-col transition-colors duration-300 ${
+                            isActive
+                              ? "bg-[#7a0400]/45 p-[1.5px]"
+                              : "bg-[#2a1812]/35 p-[1px]"
+                          }`}
                         >
                           <div
                             style={{ clipPath: JOGLO_CLIP }}
@@ -841,7 +851,7 @@ export default function HomeAccordionShowcase({
           </div>
 
           {/* Tactile Prev / Progress Pills / Next Controls */}
-          <div className="mt-4 flex items-center justify-between border-t border-[#d8c8b0] pt-3.5">
+          <div className="mt-4 flex items-center justify-between border-t border-[#c4ad8f] pt-3.5">
             <button
               type="button"
               onClick={handlePrev}

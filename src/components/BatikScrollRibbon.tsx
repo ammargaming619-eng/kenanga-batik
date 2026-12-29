@@ -113,13 +113,16 @@ export default function BatikScrollRibbon({
     damping: 26,
   });
 
+  const hasCustomBg = className.includes("bg-");
+  const baseBgClass = hasCustomBg ? "" : "bg-[var(--bg-canvas)]";
+
   if (direction === "split") {
     return (
       <div
         ref={sectionRef}
         role="region"
         aria-label={ariaLabel}
-        className={`group relative flex h-12 w-full items-center overflow-hidden bg-[var(--bg-canvas)] sm:h-14 ${className}`}
+        className={`group relative flex h-12 w-full items-center overflow-hidden ${baseBgClass} sm:h-14 ${className}`}
       >
         {/* Outer soft edge fades blended into page canvas */}
         <div
@@ -219,17 +222,21 @@ export default function BatikScrollRibbon({
       ref={sectionRef}
       role="region"
       aria-label={ariaLabel}
-      className={`group relative flex h-12 w-full items-center overflow-hidden bg-[var(--bg-canvas)] sm:h-14 ${className}`}
+      className={`group relative flex h-12 w-full items-center overflow-hidden ${baseBgClass} sm:h-14 ${className}`}
     >
-      {/* Soft edge fade masks blended into page canvas */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-20 w-8 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent"
-      />
+      {/* Soft edge fade masks blended into page canvas when default bg is active */}
+      {!hasCustomBg && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-8 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent"
+          />
+        </>
+      )}
 
       {/* Hover nudge wrapper kept separate from scroll-linked motion transform */}
       <div
