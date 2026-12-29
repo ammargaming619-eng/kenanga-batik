@@ -28,6 +28,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { WHATSAPP_DISPLAY, buildWhatsAppUrl } from "@/lib/whatsapp";
+import { useLanguage } from "./LanguageProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -38,10 +39,14 @@ interface DocumentationPhoto {
   number: string;
   category: Exclude<PhotoCategory, "semua">;
   categoryLabel: string;
+  categoryLabelEn: string;
   title: string;
+  titleEn: string;
   caption: string;
+  captionEn: string;
   imageUrl: string;
   location: string;
+  locationEn: string;
   focalPoint?: string;
 }
 
@@ -52,11 +57,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "01",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Menorehkan Malam Motif Gunungan & Bambu",
+    titleEn: "Tracing Wax for Gunungan & Bamboo Motif",
     caption:
       "Garis-garis motif gunungan dan bambu dilukis perlahan menggunakan canting tembaga berisi malam panas langsung di atas bentangan kain putih.",
+    captionEn:
+      "Gunungan and bamboo motif lines are slowly hand-drawn with a copper canting filled with hot beeswax directly on stretched white cloth.",
     imageUrl: "/images/produksi/nyanting-gunungan-bambu.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    locationEn: "RT 07 Workshop, Bakulan Wetan",
     focalPoint: "object-[center_20%]",
   },
   {
@@ -64,11 +74,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "02",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Ketelatenan Nyanting di Atas Gawangan",
+    titleEn: "Patient Nyanting Over the Wooden Gawangan",
     caption:
       "Kain dibentangkan di gawangan kayu agar tarikan garis malam tetap presisi, halus, dan tidak menetes di luar pola.",
+    captionEn:
+      "The fabric is draped across a wooden gawangan rack so every hot wax line stays crisp, delicate, and neatly within the drawn pattern.",
     imageUrl: "/images/produksi/membatik-gawangan.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    locationEn: "RT 07 Workshop, Bakulan Wetan",
     focalPoint: "object-[center_20%]",
   },
   {
@@ -76,11 +91,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "03",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Membatik di Teras Asri Bakulan Wetan",
+    titleEn: "Waxing on the Shaded Bakulan Wetan Porch",
     caption:
       "Suasana teduh di halaman rumah pengrajin menjadi ruang kerja sekaligus silaturahmi hangat antarwarga saat menyelesaikan pesanan kain.",
+    captionEn:
+      "The shaded village terrace doubles as a peaceful workspace and warm gathering spot as neighbors finish fabric orders together.",
     imageUrl: "/images/produksi/membatik-teras-desa.jpg",
     location: "Bakulan Wetan, Patalan",
+    locationEn: "Bakulan Wetan, Patalan",
     focalPoint: "object-[center_55%]",
   },
   {
@@ -88,33 +108,48 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "04",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Ragam Motif Kontemporer di Ruang Sanggar",
+    titleEn: "Contemporary Motifs Inside the Workshop",
     caption:
       "Selain motif klasik Yogyakarta, pengrajin juga mengerjakan motif edukasi dan kontemporer sesuai permintaan seragam sekolah maupun komunitas.",
+    captionEn:
+      "Beyond classic Yogyakarta patterns, artisans craft educational and contemporary motifs commissioned for school and community uniforms.",
     imageUrl: "/images/produksi/nyanting-motif-edukasi.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    locationEn: "RT 07 Workshop, Bakulan Wetan",
   },
   {
     id: "nyanting-05",
     number: "05",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Tahap Mbironi pada Kain Dasar Marun",
+    titleEn: "Mbironi Wax-Sealing on Maroon Cloth",
     caption:
       "Bagian motif tertentu ditutup kembali dengan malam pada tahap mbironi supaya warna marun soga tetap terjaga tajam saat pencelupan berikutnya.",
+    captionEn:
+      "Selected pattern areas are sealed again with wax during the mbironi stage so the rich soga maroon dye stays crisp through the next dye bath.",
     imageUrl: "/images/produksi/mbironi-kain-marun.jpg",
     location: "Sanggar RT 07 Bakulan Wetan",
+    locationEn: "RT 07 Workshop, Bakulan Wetan",
   },
   {
     id: "nyanting-06",
     number: "06",
     category: "nyanting",
     categoryLabel: "Nyanting & Cap",
+    categoryLabelEn: "Nyanting & Stamp",
     title: "Persiapan Wajan Malam, Cap Tembaga & Cap Kertas",
+    titleEn: "Wax Pan, Copper Stamp & Paper Stamp Prep",
     caption:
       "Kenanga Batik menggunakan dua jenis stempel: cap tembaga dan cap kertas buatan sendiri yang lebih ekonomis serta membuka ruang inovasi motif beragam untuk seri Cap & Kombinasi.",
+    captionEn:
+      "Kenanga Batik uses two stamp types: copper stamps and handmade paper stamps (cap kertas), lowering cost and unlocking diverse new motifs for our Cap and Combination series.",
     imageUrl: "/images/produksi/proses-batik-cap.jpg",
     location: "Area Cap, Bakulan Wetan",
+    locationEn: "Stamping Area, Bakulan Wetan",
   },
 
   // Pewarnaan & Sanggar (5 foto)
@@ -123,11 +158,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "07",
     category: "pewarnaan",
     categoryLabel: "Pewarnaan & Sanggar",
+    categoryLabelEn: "Dyeing & Workshop",
     title: "Gotong Royong Ibu-Ibu RT 07 Bakulan Wetan",
+    titleEn: "Community Craft by RT 07 Bakulan Wetan Women",
     caption:
       "Tiga pengrajin mengerjakan satu bentangan kain lebar bersama-sama—cerminan semangat pemberdayaan ekonomi warga desa sejak 2024.",
+    captionEn:
+      "Three artisans collaborate on a single wide sheet of cloth—reflecting the spirit of village economic empowerment since 2024.",
     imageUrl: "/images/produksi/gotong-royong-bakulan.jpg",
     location: "Pelataran Sanggar Bakulan Wetan",
+    locationEn: "Bakulan Wetan Workshop Yard",
     focalPoint: "object-[center_25%]",
   },
   {
@@ -135,33 +175,48 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "08",
     category: "pewarnaan",
     categoryLabel: "Pewarnaan & Sanggar",
+    categoryLabelEn: "Dyeing & Workshop",
     title: "Pewarnaan Colet Motif Sekar Jagad",
+    titleEn: "Colet Hand-Dyeing on Sekar Jagad Motif",
     caption:
       "Setiap bidang motif Sekar Jagad diisi warna satu per satu menggunakan kuas tangan agar gradasi tampak hidup dan berlapis.",
+    captionEn:
+      "Each section of the Sekar Jagad motif is brush-dyed one by one by hand (colet) so the color gradients appear vivid and layered.",
     imageUrl: "/images/produksi/pewarnaan-sekar-jagad.jpg",
     location: "Pelataran Sanggar Bakulan Wetan",
+    locationEn: "Bakulan Wetan Workshop Yard",
   },
   {
     id: "pewarnaan-09",
     number: "09",
     category: "pewarnaan",
     categoryLabel: "Pewarnaan & Sanggar",
+    categoryLabelEn: "Dyeing & Workshop",
     title: "Detail Kuas Colet di Bentangan Pamedangan",
+    titleEn: "Fine Colet Brushwork on Stretched Fabric",
     caption:
       "Ketelitian sapuan warna di setiap sudut garis malam memastikan batas antarwarna bersih sebelum masuk proses fiksasi dan pelorodan.",
+    captionEn:
+      "Careful brushstrokes inside every wax outline keep color borders crisp before color fixation and wax boiling (pelorodan).",
     imageUrl: "/images/produksi/colet-halus-sekar-jagad.jpg",
     location: "Pelataran Sanggar Bakulan Wetan",
+    locationEn: "Bakulan Wetan Workshop Yard",
   },
   {
     id: "pewarnaan-10",
     number: "10",
     category: "pewarnaan",
     categoryLabel: "Pewarnaan & Sanggar",
+    categoryLabelEn: "Dyeing & Workshop",
     title: "Kebersamaan Lintas Warga di Pelataran Sanggar",
+    titleEn: "Neighbors Gathering in the Workshop Courtyard",
     caption:
       "Bukan hanya ibu-ibu, bapak-bapak dan warga sekitar turut mendampingi kegiatan sanggar agar tradisi membatik tumbuh menjadi milik bersama.",
+    captionEn:
+      "Both women and men from the neighborhood support workshop sessions, helping the batik tradition grow as a shared community heritage.",
     imageUrl: "/images/produksi/kebersamaan-warga-nyanting.jpg",
     location: "RT 07 Bakulan Wetan",
+    locationEn: "RT 07 Bakulan Wetan",
     focalPoint: "object-[center_25%]",
   },
   {
@@ -169,11 +224,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "11",
     category: "pewarnaan",
     categoryLabel: "Pewarnaan & Sanggar",
+    categoryLabelEn: "Dyeing & Workshop",
     title: "Hasil Eksplorasi Warna Batik Cap & Tie-Dye",
+    titleEn: "Batik Cap & Tie-Dye Color Exploration",
     caption:
       "Buah inovasi teknik cap dan tie-dye yang dikembangkan bersama tim PISN 2026 ISI Yogyakarta untuk menghasilkan spektrum warna segar.",
+    captionEn:
+      "Results of stamping and tie-dye innovation developed with the PISN 2026 ISI Yogyakarta team to produce vibrant, modern palettes.",
     imageUrl: "/images/produksi/hasil-pewarnaan-kain.jpg",
     location: "Meja Produksi, Bakulan Wetan",
+    locationEn: "Production Table, Bakulan Wetan",
   },
 
   // Pameran Undagi 2026 (9 foto)
@@ -182,44 +242,64 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "12",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Booth Utama Kenanga Batik di Pameran Undagi",
+    titleEn: "Kenanga Batik Main Booth at Pameran Undagi",
     caption:
       "Penampilan resmi Kenanga Batik pada Pameran Undagi (25–30 November 2026), menampilkan kain lembaran, busana display, serta kerajinan pendukung.",
+    captionEn:
+      "Kenanga Batik's official showcase at Pameran Undagi (Nov 25–30, 2026), presenting batik fabric sheets, styled apparel, and complementary crafts.",
     imageUrl: "/images/pameran/booth-utama-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
   },
   {
     id: "pameran-13",
     number: "13",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Deretan Kain Unggulan Merak, Naga & Parang",
+    titleEn: "Featured Merak, Dragon & Parang Fabric Rack",
     caption:
       "Koleksi andalan berderet di rak pajang agar pengunjung dapat membandingkan kekayaan tekstur malam dan detail warna secara langsung.",
+    captionEn:
+      "Signature fabrics line the display rack so visitors can compare beeswax textures and layered dyeing up close.",
     imageUrl: "/images/pameran/display-motif-merak.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
   },
   {
     id: "pameran-14",
     number: "14",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Persiapan & Penataan Etalase oleh Pengrajin",
+    titleEn: "Booth Setup & Display Styling by Artisans",
     caption:
       "Ibu-ibu pengrajin menata sendiri lipatan kain dan rak display sejak pagi untuk menyambut pengunjung pameran.",
+    captionEn:
+      "Artisans personally folded fabrics and arranged the display racks from early morning to welcome exhibition guests.",
     imageUrl: "/images/pameran/suasana-booth-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
   },
   {
     id: "pameran-15",
     number: "15",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Menyambut Pengunjung dengan Hangat di Meja Kain",
+    titleEn: "Warmly Welcoming Guests at the Fabric Table",
     caption:
       "Interaksi langsung antara pembuat dan pencinta batik menjadi momen berharga untuk memperkenalkan karakter kain Bakulan Wetan.",
+    captionEn:
+      "Direct conversation between makers and batik lovers created meaningful moments to share the character of Bakulan Wetan cloth.",
     imageUrl: "/images/pameran/interaksi-pengrajin.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
     focalPoint: "object-[center_20%]",
   },
   {
@@ -227,11 +307,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "16",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Berbagi Cerita Filosofi Motif kepada Pengunjung",
+    titleEn: "Sharing Motif Philosophy with Visitors",
     caption:
       "Setiap pengunjung yang singgah mendapatkan cerita langsung mengenai teknik pengerjaan, pilihan ukuran kain, hingga perawatan batik.",
+    captionEn:
+      "Every guest stopping by learned firsthand about crafting techniques, fabric length options, and proper batik care.",
     imageUrl: "/images/pameran/penjelasan-motif-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
     focalPoint: "object-[center_20%]",
   },
   {
@@ -239,22 +324,32 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "17",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Kurasi Lembaran Kain Siap Pamer di Booth",
+    titleEn: "Curated Fabric Sheets Ready for Display",
     caption:
       "Lembaran kain ukuran 2 m hingga 2,5 m ditata rapi berdasarkan teknik dan palet warna agar mudah dipilih oleh calon pembeli.",
+    captionEn:
+      "Fabric sheets sized 2 m to 2.5 m were neatly organized by technique and color palette for effortless browsing.",
     imageUrl: "/images/pameran/kurasi-kain-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
   },
   {
     id: "pameran-18",
     number: "18",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Antusiasme Generasi Muda di Booth Kenanga Batik",
+    titleEn: "Young Visitors Exploring Kenanga Batik",
     caption:
       "Kehadiran pengunjung muda menunjukkan bahwa batik tulis dan kombinasi lokal Bantul tetap relevan dan diminati lintas generasi.",
+    captionEn:
+      "Strong turnout from younger visitors showed that Bantul's hand-drawn and combination batik remains vibrant across generations.",
     imageUrl: "/images/pameran/pengunjung-pameran.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
     focalPoint: "object-[center_22%]",
   },
   {
@@ -262,11 +357,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "19",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Apresiasi Langsung terhadap Kualitas Batik Tulis",
+    titleEn: "Admiring Hand-Drawn Batik Craftsmanship",
     caption:
       "Para tamu mengamati kehalusan garis canting dan kestabilan warna pada koleksi lembaran kain Kenanga Batik di meja pamer.",
+    captionEn:
+      "Guests closely examined the fine canting wax lines and color consistency across Kenanga Batik's exhibited cloth sheets.",
     imageUrl: "/images/pameran/tamu-booth-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
     focalPoint: "object-[center_22%]",
   },
   {
@@ -274,11 +374,16 @@ const DOCUMENTATION_PHOTOS: readonly DocumentationPhoto[] = [
     number: "20",
     category: "pameran",
     categoryLabel: "Pameran Undagi 2026",
+    categoryLabelEn: "Pameran Undagi 2026",
     title: "Liputan & Dokumentasi Karya UMKM Bantul",
+    titleEn: "Media Coverage of Bantul MSME Works",
     caption:
       "Momen dokumentasi media terhadap booth Kenanga Batik bersama ibu-ibu pengrajin yang bangga memperkenalkan karya desa.",
+    captionEn:
+      "Press documentation capturing the Kenanga Batik booth alongside village artisans proudly introducing their handmade works.",
     imageUrl: "/images/pameran/etalase-kain-undagi.jpg",
     location: "Pameran Undagi 2026, Yogyakarta",
+    locationEn: "Pameran Undagi 2026, Yogyakarta",
     focalPoint: "object-[center_22%]",
   },
 ];
@@ -343,6 +448,7 @@ const VIDEO_CLIPS = [
     poster: "/images/produksi/nyanting-gunungan-bambu.jpg",
     duration: "0:10",
     title: "Proses Nyanting di Sanggar RT 07",
+    titleEn: "Nyanting Process at RT 07 Workshop",
   },
   {
     id: "vid-aktivitas",
@@ -350,6 +456,7 @@ const VIDEO_CLIPS = [
     poster: "/images/produksi/gotong-royong-bakulan.jpg",
     duration: "0:22",
     title: "Aktivitas Gotong Royong Pengrajin",
+    titleEn: "Artisans Working Together",
   },
   {
     id: "vid-ngelorot",
@@ -357,6 +464,7 @@ const VIDEO_CLIPS = [
     poster: "/images/produksi/proses-ngelorot-poster.jpg",
     duration: "1:02",
     title: "Proses Ngelorot (Pelorodan Malam)",
+    titleEn: "Ngelorot (Hot Wax Removal) Process",
   },
   {
     id: "vid-pameran",
@@ -364,6 +472,7 @@ const VIDEO_CLIPS = [
     poster: "/images/pameran/booth-utama-undagi.jpg",
     duration: "0:09",
     title: "Suasana Pameran Undagi 2026",
+    titleEn: "Pameran Undagi 2026 Atmosphere",
   },
 ] as const;
 
@@ -438,6 +547,7 @@ function GalleryBentoCard({
   className = "",
   prefersReduced,
   eager = false,
+  isEn = false,
 }: {
   photo: DocumentationPhoto;
   displayIndex: number;
@@ -446,10 +556,14 @@ function GalleryBentoCard({
   className?: string;
   prefersReduced: boolean;
   eager?: boolean;
+  isEn?: boolean;
 }) {
   const displayNumber = String(displayIndex + 1).padStart(2, "0");
   const isLead = variant === "lead";
   const isCompact = variant === "stacked";
+  const title = isEn ? photo.titleEn : photo.title;
+  const caption = isEn ? photo.captionEn : photo.caption;
+  const categoryLabel = isEn ? photo.categoryLabelEn : photo.categoryLabel;
 
   return (
     <motion.button
@@ -464,12 +578,16 @@ function GalleryBentoCard({
         ease: "easeOut",
       }}
       className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-[#e7dccb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c88a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] ${className}`}
-      aria-label={`Perbesar foto ${displayNumber}: ${photo.title}`}
+      aria-label={
+        isEn
+          ? `Enlarge photo ${displayNumber}: ${title}`
+          : `Perbesar foto ${displayNumber}: ${title}`
+      }
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.imageUrl}
-        alt={photo.title}
+        alt={title}
         loading={eager ? "eager" : "lazy"}
         className={`block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
           photo.focalPoint ?? "object-center"
@@ -488,7 +606,9 @@ function GalleryBentoCard({
         className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#221410]/80 px-2.5 py-1 text-[11px] font-semibold text-[#fffbf4] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
       >
         <ZoomIn className="h-3 w-3 text-[#d4a563]" />
-        <span className={isCompact ? "hidden xl:inline" : ""}>Perbesar</span>
+        <span className={isCompact ? "hidden xl:inline" : ""}>
+          {isEn ? "Zoom" : "Perbesar"}
+        </span>
       </span>
 
       {/* Minimal Bottom-Left Editorial Label */}
@@ -500,7 +620,7 @@ function GalleryBentoCard({
         <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7d4b7]">
           <span className="font-display text-[#f3cfa0]">{displayNumber}</span>
           <span aria-hidden="true">&middot;</span>
-          <span className="truncate">{photo.categoryLabel}</span>
+          <span className="truncate">{categoryLabel}</span>
         </p>
         <h3
           className={`mt-0.5 line-clamp-1 font-serif font-bold leading-snug text-[#fffbf4] transition-colors group-hover:text-[#f3cfa0] ${
@@ -511,11 +631,11 @@ function GalleryBentoCard({
               : "text-sm sm:text-[16px]"
           }`}
         >
-          {photo.title}
+          {title}
         </h3>
         {isLead && (
           <p className="mt-1 hidden line-clamp-1 text-xs leading-relaxed text-[#efe5d7]/85 sm:block">
-            {photo.caption}
+            {caption}
           </p>
         )}
       </div>
@@ -524,6 +644,8 @@ function GalleryBentoCard({
 }
 
 export default function StorySection() {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const [activeCategory, setActiveCategory] = useState<PhotoCategory>("semua");
   const [showAllPhotos, setShowAllPhotos] = useState(false);
@@ -674,7 +796,9 @@ export default function StorySection() {
     lightboxIndex !== null ? filteredPhotos[lightboxIndex] ?? null : null;
 
   const visitWhatsAppUrl = buildWhatsAppUrl(
-    "Halo Kenanga Batik, saya tertarik untuk berkunjung ke sanggar RT 07 Bakulan Wetan dan melihat proses membatik langsung. Mohon informasi jadwal kunjungan. Terima kasih!"
+    isEn
+      ? "Hello Kenanga Batik, I would like to visit the RT 07 Bakulan Wetan workshop to see the batik-making process in person. Please share available visit times. Thank you!"
+      : "Halo Kenanga Batik, saya tertarik untuk berkunjung ke sanggar RT 07 Bakulan Wetan dan melihat proses membatik langsung. Mohon informasi jadwal kunjungan. Terima kasih!"
   );
 
   // Duplicate 2 sets per half (8 cards × 2 halves = 16 cards) so wide 1440px–2560px screens
@@ -705,17 +829,19 @@ export default function StorySection() {
       <header className="mx-auto max-w-4xl px-5 pb-10 pt-10 text-center sm:px-8 sm:pb-12 sm:pt-14">
         <p className="inline-flex items-center justify-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8a6035] sm:text-[11px]">
           <span className="h-px w-6 bg-[#c88a3b]" aria-hidden="true" />
-          <span>Jurnal Dokumenter &bull; Sanggar Batik RT 07 Bakulan Wetan</span>
+          <span>{dict.pengrajin.eyebrow}</span>
           <span className="h-px w-6 bg-[#c88a3b]" aria-hidden="true" />
         </p>
         <h1
           id="pengrajin-heading"
           className="mt-3.5 font-serif text-4xl font-bold leading-[1.08] tracking-tight text-[#221410] sm:text-5xl lg:text-[3.75rem]"
         >
-          Di Balik Setiap Helai Kain Kenanga Batik
+          {dict.pengrajin.title}
         </h1>
         <p className="mt-3 font-serif text-base italic text-[#6d4e3b] sm:text-lg">
-          Rekam jejak, keringat, dan tawa ibu-ibu pengrajin desa.
+          {isEn
+            ? "Traces, dedication, and warmth of Bakulan Wetan village artisans."
+            : "Rekam jejak, keringat, dan tawa ibu-ibu pengrajin desa."}
         </p>
       </header>
 
@@ -739,19 +865,38 @@ export default function StorySection() {
           {/* Right: Editorial Prose + Minimal Dot-Separated Metrics */}
           <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12 lg:col-span-6 lg:px-14">
             <p className="max-w-lg text-sm leading-[1.75] text-[#4c382c] sm:text-[15.5px]">
-              Ini bukan sekadar kain, melainkan ruang hidup. Dari pelatihan seni
-              kriya batik <strong>ISI Yogyakarta</strong> tahun 2024 hingga
-              panggung <strong>Pameran Undagi 2026</strong>, inilah rekam nyata
-              ketekunan ibu-ibu pengrajin Bakulan Wetan, Patalan, Jetis, Bantul.
+              {isEn ? (
+                <>
+                  More than fabric — this is a living craft space. From the 2024{" "}
+                  <strong>ISI Yogyakarta</strong> workshop to the{" "}
+                  <strong>Pameran Undagi 2026</strong> stage, here is the real
+                  journey of Bakulan Wetan women artisans in Bantul, Yogyakarta.
+                </>
+              ) : (
+                <>
+                  Ini bukan sekadar kain, melainkan ruang hidup. Dari pelatihan seni
+                  kriya batik <strong>ISI Yogyakarta</strong> tahun 2024 hingga
+                  panggung <strong>Pameran Undagi 2026</strong>, inilah rekam nyata
+                  ketekunan ibu-ibu pengrajin Bakulan Wetan, Patalan, Jetis, Bantul.
+                </>
+              )}
             </p>
 
             <div className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-4 border-t border-[#dfd2c0] pt-6 sm:gap-x-7">
-              {[
-                { value: "2024", label: "Tahun Berdiri" },
-                { value: "12×", label: "Sesi Kriya ISI" },
-                { value: "20+", label: "Arsip Dokumenter" },
-                { value: "100%", label: "Swadaya Desa" },
-              ].map((stat, idx) => (
+              {(isEn
+                ? [
+                    { value: "2024", label: "Founded" },
+                    { value: "12×", label: "ISI Sessions" },
+                    { value: "20+", label: "Photo Archive" },
+                    { value: "100%", label: "Village Made" },
+                  ]
+                : [
+                    { value: "2024", label: "Tahun Berdiri" },
+                    { value: "12×", label: "Sesi Kriya ISI" },
+                    { value: "20+", label: "Arsip Dokumenter" },
+                    { value: "100%", label: "Swadaya Desa" },
+                  ]
+              ).map((stat, idx) => (
                 <div key={stat.label} className="flex items-baseline gap-5 sm:gap-7">
                   <div>
                     <p className="font-serif text-2xl font-bold leading-none text-[#221410] sm:text-[1.9rem]">
@@ -794,10 +939,14 @@ export default function StorySection() {
             <div className="min-w-0 flex-1">
               <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7a0400]">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                PISN 2026 &bull; Kemdiktisaintek &bull; Mei&ndash;Nov 2026
+                {isEn
+                  ? "PISN 2026 • Kemdiktisaintek • May–Nov 2026"
+                  : "PISN 2026 • Kemdiktisaintek • Mei–Nov 2026"}
               </p>
               <h2 className="mt-1 font-serif text-lg font-bold leading-snug text-[#221410] sm:text-xl">
-                Kolaborasi ISI Yogyakarta &amp; Pengembangan Desa
+                {isEn
+                  ? "ISI Yogyakarta Collaboration & Village Development"
+                  : "Kolaborasi ISI Yogyakarta & Pengembangan Desa"}
               </h2>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#6d4e3b]">
                 <GraduationCap
@@ -828,7 +977,7 @@ export default function StorySection() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#9a6523]">
-                  Penggerak UMKM
+                  {isEn ? "MSME Founder" : "Penggerak UMKM"}
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#efe4d2] px-2 py-0.5 text-[10px] font-bold text-[#221410]">
                   <ShieldCheck className="h-2.5 w-2.5 text-[#7a0400]" aria-hidden="true" />
@@ -839,7 +988,9 @@ export default function StorySection() {
                 Sigit Prasetyo Wibowo
               </p>
               <p className="mt-0.5 text-xs italic text-[#6d4e3b]">
-                &ldquo;Ruang belajar dan karya tumbuh dari tangan warga sendiri.&rdquo;
+                {isEn
+                  ? "“A space to learn and create, grown by the hands of our own villagers.”"
+                  : "“Ruang belajar dan karya tumbuh dari tangan warga sendiri.”"}
               </p>
             </div>
           </div>
@@ -851,15 +1002,14 @@ export default function StorySection() {
         <div className="mx-auto mb-6 flex max-w-[1440px] flex-col gap-1.5 px-5 sm:flex-row sm:items-end sm:justify-between sm:px-8 lg:px-10 xl:px-12">
           <div>
             <h2 className="font-serif text-2xl font-bold text-[#221410] sm:text-[2rem]">
-              Empat Langkah Lahirnya Sehelai Kain
+              {dict.pengrajin.stagesTitle}
             </h2>
             <p className="mt-1 text-xs text-[#7b6250] sm:text-sm">
-              Arahkan kursor untuk menjeda, atau klik salah satu langkah untuk
-              langsung melihat dokumentasinya di galeri.
+              {dict.pengrajin.stagesDesc}
             </p>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9a6523]">
-            Bergeser otomatis &rarr;
+            {dict.pengrajin.stagesAuto}
           </span>
         </div>
 
@@ -917,10 +1067,26 @@ export default function StorySection() {
                         {stage.step}
                       </span>
                       <span className="mt-1 font-serif text-sm font-bold leading-snug text-[#fffbf4] sm:text-base">
-                        {stage.title}
+                        {isEn
+                          ? stage.step === "01"
+                            ? "Sketch & Nyanting"
+                            : stage.step === "02"
+                              ? "Colet Hand-Dyeing"
+                              : stage.step === "03"
+                                ? "Copper, Paper Stamp & Mbironi"
+                                : "Curation & Exhibition"
+                          : stage.title}
                       </span>
                       <span className="text-[11px] font-medium text-[#e7d4b7]">
-                        {stage.subtitle}
+                        {isEn
+                          ? stage.step === "01"
+                            ? "Hot wax lines by hand"
+                            : stage.step === "02"
+                              ? "Hand-brushed gradients"
+                              : stage.step === "03"
+                                ? "Self-made stamp innovation"
+                                : "Ready for Pameran Undagi"
+                          : stage.subtitle}
                       </span>
                     </div>
                   </button>
@@ -938,7 +1104,7 @@ export default function StorySection() {
       >
         <div className="flex flex-col gap-4 border-b border-[#dfd2c0] pb-5 md:flex-row md:items-end md:justify-between">
           <h2 className="font-serif text-2xl font-bold text-[#221410] sm:text-[2rem]">
-            Galeri Sanggar &amp; Pameran Undagi 2026
+            {dict.pengrajin.galleryTitle}
           </h2>
 
           {/* Minimalist Underlined Tabs (Image 1 Style) */}
@@ -967,7 +1133,13 @@ export default function StorySection() {
                         : "border-transparent font-medium text-[#7b6250] hover:text-[#221410]"
                     }`}
                   >
-                    {tab.label}{" "}
+                    {tab.id === "semua"
+                      ? dict.pengrajin.tabAll
+                      : tab.id === "nyanting"
+                        ? dict.pengrajin.tabNyanting
+                        : tab.id === "pewarnaan"
+                          ? dict.pengrajin.tabDyeing
+                          : dict.pengrajin.tabExhibition}{" "}
                     <span className="text-[11px] opacity-70">({count})</span>
                   </button>
                   {idx < FILTER_TABS.length - 1 && (
@@ -994,6 +1166,7 @@ export default function StorySection() {
                 variant="lead"
                 prefersReduced={prefersReduced}
                 eager
+                isEn={isEn}
                 className="aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-[430px]"
               />
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-6 lg:h-[430px] lg:grid-rows-2">
@@ -1005,6 +1178,7 @@ export default function StorySection() {
                     onClick={() => setLightboxIndex(offset + 1)}
                     variant="stacked"
                     prefersReduced={prefersReduced}
+                    isEn={isEn}
                     className="aspect-[4/3] lg:aspect-auto lg:h-full"
                   />
                 ))}
@@ -1022,6 +1196,7 @@ export default function StorySection() {
                     variant="lead"
                     prefersReduced={prefersReduced}
                     eager
+                    isEn={isEn}
                     className="col-span-2 aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-[430px]"
                   />
 
@@ -1033,6 +1208,7 @@ export default function StorySection() {
                       variant="tall"
                       prefersReduced={prefersReduced}
                       eager
+                      isEn={isEn}
                       className="col-span-2 aspect-[4/3] sm:col-span-1 sm:aspect-[4/5] lg:col-span-3 lg:aspect-auto lg:h-[430px]"
                     />
                   )}
@@ -1047,6 +1223,7 @@ export default function StorySection() {
                           variant="stacked"
                           prefersReduced={prefersReduced}
                           eager
+                          isEn={isEn}
                           className="aspect-[4/3] sm:aspect-auto sm:h-full"
                         />
                       )}
@@ -1057,6 +1234,7 @@ export default function StorySection() {
                           onClick={() => setLightboxIndex(3)}
                           variant="stacked"
                           prefersReduced={prefersReduced}
+                          isEn={isEn}
                           className="aspect-[4/3] sm:aspect-auto sm:h-full"
                         />
                       )}
@@ -1088,6 +1266,7 @@ export default function StorySection() {
                         onClick={() => setLightboxIndex(realIndex)}
                         variant="standard"
                         prefersReduced={prefersReduced}
+                        isEn={isEn}
                         className={
                           isBalancedPair
                             ? "aspect-[16/10]"
@@ -1108,16 +1287,35 @@ export default function StorySection() {
         {canExpand && (
           <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-[#dfd2c0] pt-5 sm:flex-row">
             <p className="text-xs text-[#7b6250]">
-              Menampilkan{" "}
-              <strong className="font-semibold text-[#221410]">
-                {visiblePhotos.length}
-              </strong>{" "}
-              dari{" "}
-              <strong className="font-semibold text-[#221410]">
-                {filteredPhotos.length}
-              </strong>{" "}
-              {activeCategory === "semua" ? "arsip pilihan" : "foto dokumentasi"}
-              . Klik foto mana saja untuk cerita lengkapnya.
+              {isEn ? (
+                <>
+                  Showing{" "}
+                  <strong className="font-semibold text-[#221410]">
+                    {visiblePhotos.length}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="font-semibold text-[#221410]">
+                    {filteredPhotos.length}
+                  </strong>{" "}
+                  {activeCategory === "semua"
+                    ? "curated archive photos"
+                    : "documentary photos"}
+                  . Click any photo for the full story.
+                </>
+              ) : (
+                <>
+                  Menampilkan{" "}
+                  <strong className="font-semibold text-[#221410]">
+                    {visiblePhotos.length}
+                  </strong>{" "}
+                  dari{" "}
+                  <strong className="font-semibold text-[#221410]">
+                    {filteredPhotos.length}
+                  </strong>{" "}
+                  {activeCategory === "semua" ? "arsip pilihan" : "foto dokumentasi"}
+                  . Klik foto mana saja untuk cerita lengkapnya.
+                </>
+              )}
             </p>
             <button
               type="button"
@@ -1126,15 +1324,23 @@ export default function StorySection() {
             >
               {showAllPhotos ? (
                 <>
-                  <span>Ringkas ke {initialLimit} Foto Pilihan</span>
+                  <span>
+                    {isEn
+                      ? `Collapse to ${initialLimit} Curated Photos`
+                      : `Ringkas ke ${initialLimit} Foto Pilihan`}
+                  </span>
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 </>
               ) : (
                 <>
                   <span>
-                    {activeCategory === "semua"
-                      ? `Lihat Semua ${filteredPhotos.length} Arsip Foto`
-                      : `Lihat Semua ${filteredPhotos.length} Foto Pameran`}{" "}
+                    {isEn
+                      ? activeCategory === "semua"
+                        ? `View All ${filteredPhotos.length} Archive Photos`
+                        : `View All ${filteredPhotos.length} Exhibition Photos`
+                      : activeCategory === "semua"
+                        ? `Lihat Semua ${filteredPhotos.length} Arsip Foto`
+                        : `Lihat Semua ${filteredPhotos.length} Foto Pameran`}{" "}
                     (+{remainingCount})
                   </span>
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1150,19 +1356,20 @@ export default function StorySection() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="font-serif text-2xl font-bold text-[#221410] sm:text-[2rem]">
-              Video Dokumentasi{" "}
+              {dict.pengrajin.videoTitle}{" "}
               <span className="italic font-normal text-[#7b6250]">
                 Living Archives
               </span>
             </h2>
             <p className="text-xs text-[#7b6250]">
-              Klik tombol putar pada bingkai film untuk menonton rekaman asli.
+              {dict.pengrajin.videoDesc}
             </p>
           </div>
 
           <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {VIDEO_CLIPS.map((clip) => {
               const isPlaying = Boolean(playingVideos[clip.id]);
+              const clipTitle = isEn ? clip.titleEn : clip.title;
               return (
                 <article
                   key={clip.id}
@@ -1179,10 +1386,12 @@ export default function StorySection() {
                           playsInline
                           poster={clip.poster}
                           className="h-full w-full bg-[#120a07] object-contain"
-                          aria-label={clip.title}
+                          aria-label={clipTitle}
                         >
                           <source src={clip.src} type="video/mp4" />
-                          Browser Anda tidak mendukung pemutar video HTML5.
+                          {isEn
+                            ? "Your browser does not support HTML5 video playback."
+                            : "Browser Anda tidak mendukung pemutar video HTML5."}
                         </video>
                       ) : (
                         <button
@@ -1193,12 +1402,14 @@ export default function StorySection() {
                               [clip.id]: true,
                             }))
                           }
-                          aria-label={`Putar video: ${clip.title}`}
+                          aria-label={
+                            isEn ? `Play video: ${clipTitle}` : `Putar video: ${clipTitle}`
+                          }
                           className="group relative block h-full w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a563]"
                         >
                           <Image
                             src={clip.poster}
-                            alt={clip.title}
+                            alt={clipTitle}
                             fill
                             sizes="(max-width: 768px) 84vw, 30vw"
                             className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -1215,7 +1426,7 @@ export default function StorySection() {
                           </span>
                           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
                             <span className="truncate text-xs font-semibold text-[#fffbf4]">
-                              {clip.title}
+                              {clipTitle}
                             </span>
                             <span className="shrink-0 font-mono text-[11px] font-medium text-[#e7d4b7]">
                               {clip.duration}
@@ -1238,19 +1449,21 @@ export default function StorySection() {
       <div className="bg-[#6a291b] px-5 py-14 text-center text-[#fffbf4] sm:px-8 sm:py-16">
         <div className="mx-auto max-w-2xl">
           <h2 className="font-serif text-3xl font-bold leading-tight text-[#fffbf4] sm:text-[2.25rem]">
-            Ingin Melihat Motif atau Berkunjung ke Bakulan Wetan?
+            {isEn
+              ? "Want to See Motifs or Visit Bakulan Wetan?"
+              : "Ingin Melihat Motif atau Berkunjung ke Bakulan Wetan?"}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#f5e6d8]/90">
-            Jelajahi 26 motif asli kami, rasakan atmosfer Pameran 3D Undagi,
-            atau hubungi WhatsApp {WHATSAPP_DISPLAY} untuk menjadwalkan
-            kunjungan belajar langsung ke sanggar kami.
+            {isEn
+              ? `Explore our 26 original motifs, experience the Undagi 3D Exhibition, or contact WhatsApp ${WHATSAPP_DISPLAY} to schedule a hands-on workshop visit.`
+              : `Jelajahi 26 motif asli kami, rasakan atmosfer Pameran 3D Undagi, atau hubungi WhatsApp ${WHATSAPP_DISPLAY} untuk menjadwalkan kunjungan belajar langsung ke sanggar kami.`}
           </p>
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/koleksi"
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#fffbf4] px-6 py-3 text-sm font-bold text-[#221410] shadow-md transition-colors hover:bg-[#f2e7d7] sm:w-auto"
             >
-              <span>Jelajahi 26 Motif</span>
+              <span>{isEn ? "Explore 26 Motifs" : "Jelajahi 26 Motif"}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <a
@@ -1260,7 +1473,7 @@ export default function StorySection() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#fffbf4]/35 bg-white/10 px-6 py-3 text-sm font-semibold text-[#fffbf4] transition-colors hover:bg-white/20 sm:w-auto"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Jadwalkan Kunjungan Sanggar</span>
+              <span>{isEn ? "Schedule Workshop Visit" : "Jadwalkan Kunjungan Sanggar"}</span>
             </a>
           </div>
         </div>
@@ -1272,7 +1485,11 @@ export default function StorySection() {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={`Pratinjau foto ${activePhoto.title}`}
+            aria-label={
+              isEn
+                ? `Photo preview ${activePhoto.titleEn}`
+                : `Pratinjau foto ${activePhoto.title}`
+            }
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1297,13 +1514,13 @@ export default function StorySection() {
                     {String(filteredPhotos.length).padStart(2, "0")}
                   </span>
                   <span className="font-semibold text-[#e6d7c4]">
-                    {activePhoto.categoryLabel}
+                    {isEn ? activePhoto.categoryLabelEn : activePhoto.categoryLabel}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={closeLightbox}
-                  aria-label="Tutup pratinjau foto"
+                  aria-label={isEn ? "Close photo preview" : "Tutup pratinjau foto"}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#fffbf4] transition-colors hover:border-[#d4a563] hover:bg-[#c88a3b]/20"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -1315,7 +1532,7 @@ export default function StorySection() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={activePhoto.imageUrl}
-                  alt={activePhoto.title}
+                  alt={isEn ? activePhoto.titleEn : activePhoto.title}
                   className="max-h-[62vh] w-auto max-w-full rounded-lg object-contain sm:max-h-[68vh]"
                 />
 
@@ -1324,7 +1541,7 @@ export default function StorySection() {
                     <button
                       type="button"
                       onClick={showPrevPhoto}
-                      aria-label="Foto sebelumnya"
+                      aria-label={isEn ? "Previous photo" : "Foto sebelumnya"}
                       className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#d4a563]/40 bg-[#221410]/85 text-[#fffbf4] shadow-lg transition-colors hover:bg-[#c88a3b] hover:text-[#1e120d]"
                     >
                       <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -1332,7 +1549,7 @@ export default function StorySection() {
                     <button
                       type="button"
                       onClick={showNextPhoto}
-                      aria-label="Foto berikutnya"
+                      aria-label={isEn ? "Next photo" : "Foto berikutnya"}
                       className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#d4a563]/40 bg-[#221410]/85 text-[#fffbf4] shadow-lg transition-colors hover:bg-[#c88a3b] hover:text-[#1e120d]"
                     >
                       <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -1345,15 +1562,15 @@ export default function StorySection() {
               <div className="border-t border-[#d4a563]/20 px-4 py-3.5 sm:px-6 sm:py-4">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <h3 className="font-serif text-lg font-bold text-[#fffbf4] sm:text-xl">
-                    {activePhoto.title}
+                    {isEn ? activePhoto.titleEn : activePhoto.title}
                   </h3>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#d4a563]">
                     <MapPin className="h-3 w-3" aria-hidden="true" />
-                    {activePhoto.location}
+                    {isEn ? activePhoto.locationEn : activePhoto.location}
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#efe5d7]/85 sm:text-sm">
-                  {activePhoto.caption}
+                  {isEn ? activePhoto.captionEn : activePhoto.caption}
                 </p>
               </div>
             </motion.div>

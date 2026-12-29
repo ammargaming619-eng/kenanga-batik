@@ -1,25 +1,42 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 
+type Locale = "id" | "en";
+type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
+
 const MAX_TEXT_LENGTH = 420;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
-const MAX_CACHE_ENTRIES = 40;
+const MAX_CACHE_ENTRIES = 60;
 
-type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
-
-const VOICE_CONFIGS: Record<VoicePersonaId, { style: string }> = {
-  Sulafat: {
-    style:
-      "warm, natural, friendly Indonesian conversational voice with gentle Yogyakarta hospitality, crisp pronunciation, brisk natural pace",
+const VOICE_CONFIGS: Record<Locale, Record<VoicePersonaId, { style: string }>> = {
+  id: {
+    Sulafat: {
+      style:
+        "warm, natural, friendly Indonesian conversational voice with gentle Yogyakarta hospitality, crisp pronunciation, brisk natural pace",
+    },
+    Vindemiatrix: {
+      style:
+        "gentle, calm, refined Indonesian female museum curator voice, clear natural Indonesian pronunciation, soothing intonation",
+    },
+    Achird: {
+      style:
+        "friendly, upbeat, lively Indonesian conversational voice, clear and approachable, brisk natural pace",
+    },
   },
-  Vindemiatrix: {
-    style:
-      "gentle, calm, refined Indonesian female museum curator voice, clear natural Indonesian pronunciation, soothing intonation",
-  },
-  Achird: {
-    style:
-      "friendly, upbeat, lively Indonesian conversational voice, clear and approachable, brisk natural pace",
+  en: {
+    Sulafat: {
+      style:
+        "warm, natural, friendly English conversational museum guide voice, crisp clear English pronunciation with welcoming Indonesian heritage warmth, brisk natural pace",
+    },
+    Vindemiatrix: {
+      style:
+        "gentle, calm, refined English female art curator voice, clear articulate English pronunciation, soothing intonation",
+    },
+    Achird: {
+      style:
+        "friendly, upbeat, lively English conversational guide voice, clear and approachable, brisk natural pace",
+    },
   },
 };
 
@@ -60,7 +77,22 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-function sanitizeForSpeech(raw: string): string {
+function sanitizeForSpeech(raw: string, lang: Locale): string {
+  if (lang === "en") {
+    return raw
+      .replace(/https?:\/\/wa\.me\/\S+/gi, "Kenanga Batik's official WhatsApp")
+      .replace(/https?:\/\/\S+/gi, "our official link")
+      .replace(/\/(koleksi|custom|pameran-3d|pengrajin|jejak)\b/gi, "the $1 page")
+      .replace(/[•*#`_]/g, " ")
+      .replace(/Rp\s?(\d+)[.,]000/gi, "$1 thousand rupiah")
+      .replace(/2[.,]25\s?m\b/gi, "2.25 meters")
+      .replace(/2[.,]5\s?m\b/gi, "2.5 meters")
+      .replace(/(\d+)\s?m\b/gi, "$1 meters")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, MAX_TEXT_LENGTH);
+  }
+
   return raw
     .replace(/https?:\/\/wa\.me\/\S+/gi, "WhatsApp resmi Kenanga Batik")
     .replace(/https?:\/\/\S+/gi, "tautan resmi kami")
@@ -105,9 +137,13 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { text?: unknown; voice?: unknown };
+  let body: { text?: unknown; voice?: unknown; lang?: unknown };
   try {
-    body = (await request.json()) as { text?: unknown; voice?: unknown };
+    body = (await request.json()) as {
+      text?: unknown;
+      voice?: unknown;
+      lang?: unknown;
+    };
   } catch {
     return NextResponse.json(
       { fallback: true, error: "invalid_json" },
@@ -115,8 +151,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const lang: Locale = body.lang === "en" ? "en" : "id";
   const rawText = typeof body.text === "string" ? body.text : "";
-  const cleanText = sanitizeForSpeech(rawText);
+  const cleanText = sanitizeForSpeech(rawText, lang);
   if (!cleanText) {
     return NextResponse.json(
       { fallback: true, error: "empty_text" },
@@ -129,12 +166,11 @@ export async function POST(request: Request) {
     requestedVoice === "Vindemiatrix" || requestedVoice === "Achird"
       ? requestedVoice
       : "Sulafat";
-  const voiceMeta = VOICE_CONFIGS[voiceKey];
+  const voiceMeta = VOICE_CONFIGS[lang][voiceKey];
 
-  const cacheKey = `${voiceKey}:${cleanText}`;
+  const cacheKey = `${lang}:${voiceKey}:${cleanText}`;
   const cached = audioCache.get(cacheKey);
   if (cached) {
-    // Refresh recency
     audioCache.delete(cacheKey);
     audioCache.set(cacheKey, cached);
     return new NextResponse(new Uint8Array(cached.bytes), {

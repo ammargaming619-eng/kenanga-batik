@@ -21,12 +21,9 @@ import {
 } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import BatikScrollRibbon from "./BatikScrollRibbon";
+import { useLanguage } from "./LanguageProvider";
 
-const TRUST_ITEMS = [
-  { icon: CheckCircle2, label: "Resmi Terdaftar NIB" },
-  { icon: Award, label: "Motif Terlindungi HKI" },
-  { icon: Users, label: "100% Pengrajin Lokal Bantul" },
-];
+const TRUST_ICONS = [CheckCircle2, Award, Users];
 
 const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=Bakulan+Wetan+Patalan+Jetis+Bantul+Yogyakarta";
@@ -36,6 +33,7 @@ const MAPS_EMBED_URL =
 export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const prefersReduced = Boolean(useReducedMotion());
+  const { dict } = useLanguage();
 
   const { scrollYProgress } = useScroll({
     target: footerRef,
@@ -52,12 +50,8 @@ export default function Footer() {
   const wordmarkOpacity = useTransform(smoothProgress, [0, 1], [0.15, 1]);
   const wordmarkScale = useTransform(smoothProgress, [0, 1], [0.96, 1]);
 
-  const waHref = buildWhatsAppUrl(
-    "Halo Kenanga Batik, saya ingin memesan atau berkonsultasi mengenai kain batik."
-  );
-  const waPartnerHref = buildWhatsAppUrl(
-    "Halo Kenanga Batik, saya tertarik untuk informasi pemesanan jumlah banyak atau kemitraan."
-  );
+  const waHref = buildWhatsAppUrl(dict.footer.waMsg);
+  const waPartnerHref = buildWhatsAppUrl(dict.footer.waPartnerMsg);
 
   return (
     <>
@@ -65,7 +59,7 @@ export default function Footer() {
       <BatikScrollRibbon
         direction="split"
         batikImage="/images/produk/merak-kenanga.jpg"
-        ariaLabel="Penutup transisi batik menuju footer"
+        ariaLabel={dict.footer.ribbonAria}
       />
 
       <footer
@@ -93,31 +87,32 @@ export default function Footer() {
               </Link>
 
               <p className="mt-4 max-w-sm text-xs leading-relaxed text-[var(--text-on-dark)]/75 sm:text-[13px]">
-                Kain batik tulis, cap, dan kombinasi karya ibu-ibu pengrajin RT
-                07 Bakulan Wetan, Bantul, Yogyakarta. Melestarikan tradisi
-                canting dan cap dalam setiap helai kain bermotif filosofis.
+                {dict.footer.story}
               </p>
 
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {TRUST_ITEMS.map(({ icon: Icon, label }) => (
-                  <span
-                    key={label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-semibold text-[#f6efe4]"
-                  >
-                    <Icon
-                      className="h-3 w-3 text-[#d4a563]"
-                      aria-hidden="true"
-                    />
-                    <span>{label}</span>
-                  </span>
-                ))}
+                {dict.footer.trust.map((label, i) => {
+                  const Icon = TRUST_ICONS[i] ?? CheckCircle2;
+                  return (
+                    <span
+                      key={label}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-semibold text-[#f6efe4]"
+                    >
+                      <Icon
+                        className="h-3 w-3 text-[#d4a563]"
+                        aria-hidden="true"
+                      />
+                      <span>{label}</span>
+                    </span>
+                  );
+                })}
               </div>
             </div>
 
             {/* Column 2: Jelajahi */}
             <div className="lg:col-span-2">
               <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#d4a563]">
-                Jelajahi
+                {dict.footer.exploreTitle}
               </h3>
               <ul className="mt-3.5 space-y-2.5 text-[13px] text-[var(--text-on-dark)]/80">
                 <li>
@@ -125,7 +120,7 @@ export default function Footer() {
                     href="/koleksi"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Koleksi 26 Motif
+                    {dict.footer.exploreLinks.koleksi}
                   </Link>
                 </li>
                 <li>
@@ -133,7 +128,7 @@ export default function Footer() {
                     href="/pameran-3d"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Pameran 3D Undagi
+                    {dict.footer.exploreLinks.pameran}
                   </Link>
                 </li>
                 <li>
@@ -141,7 +136,7 @@ export default function Footer() {
                     href="/jejak"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Akar &amp; Jejak Tradisi
+                    {dict.footer.exploreLinks.jejak}
                   </Link>
                 </li>
                 <li>
@@ -149,7 +144,7 @@ export default function Footer() {
                     href="/pengrajin"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Cerita Pengrajin
+                    {dict.footer.exploreLinks.pengrajin}
                   </Link>
                 </li>
                 <li>
@@ -157,7 +152,7 @@ export default function Footer() {
                     href="/custom"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Kalkulator Kain Custom
+                    {dict.footer.exploreLinks.custom}
                   </Link>
                 </li>
               </ul>
@@ -166,7 +161,7 @@ export default function Footer() {
             {/* Column 3: Layanan & Informasi */}
             <div className="lg:col-span-3">
               <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#d4a563]">
-                Layanan &amp; Informasi
+                {dict.footer.serviceTitle}
               </h3>
               <ul className="mt-3.5 space-y-2.5 text-[13px] text-[var(--text-on-dark)]/80">
                 <li>
@@ -174,7 +169,7 @@ export default function Footer() {
                     href="/custom"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Konsultasi Kain Custom
+                    {dict.footer.serviceLinks.custom}
                   </Link>
                 </li>
                 <li>
@@ -182,7 +177,7 @@ export default function Footer() {
                     href="/koleksi"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Katalog Ready Stock
+                    {dict.footer.serviceLinks.ready}
                   </Link>
                 </li>
                 <li>
@@ -192,7 +187,7 @@ export default function Footer() {
                     rel="noopener noreferrer"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Kunjungan Sanggar
+                    {dict.footer.serviceLinks.visit}
                   </a>
                 </li>
                 <li>
@@ -202,20 +197,20 @@ export default function Footer() {
                     rel="noopener noreferrer"
                     className="transition-colors hover:text-[#d4a563]"
                   >
-                    Pemesanan &amp; Kemitraan
+                    {dict.footer.serviceLinks.partner}
                   </a>
                 </li>
               </ul>
 
               <p className="mt-4 border-t border-white/12 pt-3 text-xs leading-relaxed text-[var(--text-on-dark)]/60">
-                Ukuran Kain: 2 m &middot; 2,25 m &middot; 2,5 m &amp; Custom
+                {dict.footer.sizesNote}
               </p>
             </div>
 
             {/* Column 4: Sanggar & Lokasi Produksi + WA Pill + Rounded Map Card */}
             <div className="lg:col-span-3">
               <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#d4a563]">
-                Sanggar &amp; Lokasi Produksi
+                {dict.footer.studioTitle}
               </h3>
 
               <p className="mt-3.5 flex items-start gap-2 text-xs leading-relaxed text-[var(--text-on-dark)]/85 sm:text-[13px]">
@@ -223,10 +218,7 @@ export default function Footer() {
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4a563]"
                   aria-hidden="true"
                 />
-                <span>
-                  RT 07 Bakulan Wetan, Patalan, Jetis, Bantul, Daerah Istimewa
-                  Yogyakarta
-                </span>
+                <span>{dict.footer.address}</span>
               </p>
 
               <a
@@ -245,7 +237,7 @@ export default function Footer() {
               {/* Rounded Live Google Maps Card with Floating Pill */}
               <div className="relative mt-3.5 h-[132px] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#1e120d]">
                 <iframe
-                  title="Peta Lokasi Kenanga Batik di Bakulan Wetan, Bantul"
+                  title={dict.footer.mapsTitle}
                   src={MAPS_EMBED_URL}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -257,7 +249,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#221410]/90 px-3 py-1 text-[11px] font-semibold text-[#fffbf4] shadow-md backdrop-blur-sm transition-colors hover:bg-[#7a0400]"
                 >
-                  <span>Buka Google Maps</span>
+                  <span>{dict.footer.openMaps}</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
               </div>
@@ -266,16 +258,13 @@ export default function Footer() {
 
           {/* Compact Copyright & Back-to-Top Row */}
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/15 pt-4 text-[11px] text-[var(--text-on-dark)]/65 sm:flex-row sm:items-center">
-            <p>
-              &copy; 2026 Kenanga Batik &bull; Bakulan Wetan, Patalan, Jetis,
-              Bantul, DIY. Peserta Pameran Undagi (25&ndash;30 November 2026).
-            </p>
+            <p>{dict.footer.copyright}</p>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#d4a563]/45 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold text-[#fffbf4] transition-colors hover:border-[#d4a563]/80 hover:bg-white/15"
             >
-              <span>Kembali ke Atas</span>
+              <span>{dict.footer.backToTop}</span>
               <ArrowUp className="h-3 w-3 text-[#d4a563]" aria-hidden="true" />
             </button>
           </div>

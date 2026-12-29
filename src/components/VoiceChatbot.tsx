@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { buildWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 import type { AssistantAction } from "@/app/api/gemini/route";
+import { useLanguage } from "./LanguageProvider";
 import SiCantingMascot, { type MascotMood } from "./SiCantingMascot";
 
 export type PanelMode = "voice" | "chat";
@@ -97,7 +98,7 @@ interface TourStop {
   narration: string;
 }
 
-const TOUR_STOPS: readonly TourStop[] = [
+const TOUR_STOPS_ID: readonly TourStop[] = [
   {
     path: "/",
     label: "Beranda",
@@ -135,50 +136,102 @@ const TOUR_STOPS: readonly TourStop[] = [
   },
 ];
 
-type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
-
-const VOICE_PERSONAS: ReadonlyArray<{ id: VoicePersonaId; label: string }> = [
-  { id: "Sulafat", label: "Hangat" },
-  { id: "Vindemiatrix", label: "Lembut" },
-  { id: "Achird", label: "Ceria" },
+const TOUR_STOPS_EN: readonly TourStop[] = [
+  {
+    path: "/",
+    label: "Home",
+    scrollY: 0,
+    narration:
+      "Stop one, Kenanga Batik Home. Here you see six signature motifs on the turntable, our two point five times inspection loupe, and the Joglo Lookbook draped in authentic cloth from Bakulan Wetan, Bantul.",
+  },
+  {
+    path: "/koleksi",
+    label: "26 Motif Catalog",
+    scrollY: 340,
+    narration:
+      "Stop two, our catalog of twenty-six original motifs. Filter by batik tulis, combination, and batik cap — crafted with copper stamps and handmade paper stamps — then zoom in to inspect the weave.",
+  },
+  {
+    path: "/pameran-3d",
+    label: "Undagi 3D Exhibit",
+    scrollY: 0,
+    narration:
+      "Stop three, the Undagi Virtual Exhibition. Explore a three-dimensional replica of our real booth from November twenty twenty-six, complete with a lightweight two-dimensional gallery mode.",
+  },
+  {
+    path: "/pengrajin",
+    hash: "galeri-dokumentasi",
+    label: "Artisan Journal",
+    narration:
+      "Stop four, the Artisan Journal and Documentary Gallery. Meet the women artisans of Bakulan Wetan, browse twenty documentary photos including handmade paper stamps, and watch four archive videos including ngelorot wax boiling.",
+  },
+  {
+    path: "/custom",
+    label: "Custom Studio & WA",
+    scrollY: 0,
+    narration:
+      "Final stop, our Custom Motif Studio. Sketch or stamp your own motif, export PNG or JPG, estimate your fabric sheet cost by length, and order directly on WhatsApp zero eight one three, one zero zero one, eight eight seven seven.",
+  },
 ];
 
-const INITIAL_MESSAGE: ChatMessage = {
-  id: "welcome",
-  role: "assistant",
-  text: "Halo! Saya Si Canting, asisten Kenanga Batik. Tanyakan harga resmi kain per meter, motif andalan, Pameran Undagi, atau cara pesan via WhatsApp — bisa ketik maupun ngobrol langsung pakai suara Bahasa Indonesia.",
-  source: "fallback",
-};
+type VoicePersonaId = "Sulafat" | "Vindemiatrix" | "Achird";
 
-interface ContextualAction {
-  href: string;
-  label: string;
-}
+const VOICE_PERSONA_IDS: ReadonlyArray<VoicePersonaId> = [
+  "Sulafat",
+  "Vindemiatrix",
+  "Achird",
+];
 
-function getContextualAction(text: string): ContextualAction | null {
+function getContextualAction(
+  text: string,
+  lang: "id" | "en"
+): ContextualAction | null {
   const q = text.toLowerCase();
-  if (q.includes("pameran") || q.includes("undagi") || q.includes("3d")) {
-    return { href: "/pameran-3d", label: "Masuk Pameran 3D" };
+  if (q.includes("pameran") || q.includes("undagi") || q.includes("3d") || q.includes("exhibit")) {
+    return {
+      href: "/pameran-3d",
+      label: lang === "en" ? "Enter 3D Exhibition" : "Masuk Pameran 3D",
+    };
   }
-  if (q.includes("kalkulator") || q.includes("custom") || q.includes("ukuran")) {
-    return { href: "/custom", label: "Hitung Kain Custom" };
+  if (q.includes("kalkulator") || q.includes("custom") || q.includes("ukuran") || q.includes("calculator") || q.includes("studio")) {
+    return {
+      href: "/custom",
+      label: lang === "en" ? "Custom Fabric Quote" : "Hitung Kain Custom",
+    };
   }
-  if (q.includes("sejarah") || q.includes("pengrajin") || q.includes("pisn")) {
-    return { href: "/pengrajin", label: "Cerita Pengrajin" };
+  if (q.includes("sejarah") || q.includes("pengrajin") || q.includes("pisn") || q.includes("artisan") || q.includes("ngelorot")) {
+    return {
+      href: "/pengrajin",
+      label: lang === "en" ? "Artisan Stories" : "Cerita Pengrajin",
+    };
   }
   if (
     q.includes("motif") ||
     q.includes("katalog") ||
+    q.includes("catalog") ||
+    q.includes("collection") ||
     q.includes("merak") ||
     q.includes("parang") ||
     q.includes("sekar")
   ) {
-    return { href: "/koleksi", label: "Jelajahi 26 Motif" };
+    return {
+      href: "/koleksi",
+      label: lang === "en" ? "Explore 26 Motifs" : "Jelajahi 26 Motif",
+    };
   }
   return null;
 }
 
-function formatTextForSpeech(raw: string): string {
+function formatTextForSpeech(raw: string, lang: "id" | "en"): string {
+  if (lang === "en") {
+    return raw
+      .replace(/https?:\/\/wa\.me\/\S+/gi, "Kenanga Batik's official WhatsApp")
+      .replace(/https?:\/\/\S+/gi, "our official link")
+      .replace(/[•*#`]/g, " ")
+      .replace(/Rp\s?(\d+)[.,]000/gi, "$1 thousand rupiah")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
   return raw
     .replace(/https?:\/\/wa\.me\/\S+/gi, "WhatsApp resmi Kenanga Batik")
     .replace(/https?:\/\/\S+/gi, "tautan resmi kami")
@@ -188,14 +241,28 @@ function formatTextForSpeech(raw: string): string {
     .trim();
 }
 
-function pickIndonesianVoice(): SpeechSynthesisVoice | null {
+function pickVoiceForLang(lang: "id" | "en"): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
 
+  if (lang === "en") {
+    const isEng = (v: SpeechSynthesisVoice) => {
+      const code = v.lang.toLowerCase().replace("_", "-");
+      return code === "en-us" || code === "en-gb" || code.startsWith("en-");
+    };
+    const engVoices = voices.filter(isEng);
+    if (!engVoices.length) return null;
+    return (
+      engVoices.find((v) => /natural|neural|aria|jenny|samantha|google us english/i.test(v.name)) ??
+      engVoices.find((v) => v.lang.toLowerCase().replace("_", "-") === "en-us") ??
+      engVoices[0]
+    );
+  }
+
   const isIndo = (v: SpeechSynthesisVoice) => {
-    const lang = v.lang.toLowerCase().replace("_", "-");
-    return lang === "id-id" || /^id\b/.test(lang) || /indonesian|bahasa indonesia/i.test(v.name);
+    const code = v.lang.toLowerCase().replace("_", "-");
+    return code === "id-id" || /^id\b/.test(code) || /indonesian|bahasa indonesia/i.test(v.name);
   };
 
   const indoVoices = voices.filter(isIndo);
@@ -217,6 +284,11 @@ interface VoiceChatbotProps {
   onReopen?: (mode?: PanelMode) => void;
 }
 
+interface ContextualAction {
+  href: string;
+  label: string;
+}
+
 export default function VoiceChatbot({
   open,
   mode,
@@ -224,11 +296,20 @@ export default function VoiceChatbot({
   onClose,
   onReopen,
 }: VoiceChatbotProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
+  const tourStops = isEn ? TOUR_STOPS_EN : TOUR_STOPS_ID;
+  const welcomeMessage: ChatMessage = {
+    id: "welcome",
+    role: "assistant",
+    text: dict.assistant.welcome,
+    source: "fallback",
+  };
   const prefersReduced = Boolean(useReducedMotion());
   const router = useRouter();
   const pathname = usePathname() || "/";
 
-  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [interactionId, setInteractionId] = useState<string | null>(null);
@@ -468,21 +549,43 @@ export default function VoiceChatbot({
     }
   }, [messages, open, isLoading, mode]);
 
-  function speakWithIndonesianBrowserFallback(
+  // Auto-stop active speech/mic/tour and reset context whenever ID/EN language switches
+  const prevLangRef = useRef(lang);
+  useEffect(() => {
+    if (prevLangRef.current === lang) return;
+    prevLangRef.current = lang;
+    stopTour(false);
+    stopSpeaking();
+    recognitionRef.current?.stop();
+    setIsListening(false);
+    setInterimTranscript("");
+    setVoiceNotice(null);
+    setInteractionId(null);
+    setMessages([{ id: "welcome", role: "assistant", text: dict.assistant.welcome, source: "fallback" }]);
+    setDockCaption(dict.assistant.dockIdleCaption);
+  }, [dict.assistant.dockIdleCaption, dict.assistant.welcome, lang, stopSpeaking, stopTour]);
+
+  function speakWithBrowserFallback(
     clean: string,
     messageId: string,
     onDone?: (didPlay: boolean) => void
   ) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setVoiceNotice("Browser ini belum mendukung pemutar suara.");
+      setVoiceNotice(
+        isEn
+          ? "This browser does not support speech playback."
+          : "Browser ini belum mendukung pemutar suara."
+      );
       onDone?.(false);
       return;
     }
 
-    const indoVoice = pickIndonesianVoice();
-    if (!indoVoice) {
+    const matchedVoice = pickVoiceForLang(lang);
+    if (!matchedVoice) {
       setVoiceNotice(
-        "Suara studio sedang tidak aktif & browser belum memiliki paket suara Bahasa Indonesia."
+        isEn
+          ? "Studio voice is unavailable and no English voice pack was found in this browser."
+          : "Suara studio sedang tidak aktif & browser belum memiliki paket suara Bahasa Indonesia."
       );
       setIsPreparingVoice(false);
       setIsSpeaking(false);
@@ -493,8 +596,8 @@ export default function VoiceChatbot({
 
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.voice = indoVoice;
-    utterance.lang = indoVoice.lang || "id-ID";
+    utterance.voice = matchedVoice;
+    utterance.lang = matchedVoice.lang || (isEn ? "en-US" : "id-ID");
     utterance.rate = 1.02;
     utterance.pitch = 1.0;
 
@@ -549,14 +652,18 @@ export default function VoiceChatbot({
       setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
-      speakWithIndonesianBrowserFallback(cleanFallback, messageId, onDone);
+      speakWithBrowserFallback(cleanFallback, messageId, onDone);
     };
 
     void audio.play().catch(() => {
       setIsPreparingVoice(false);
       setIsSpeaking(false);
       setSpeakingMessageId(null);
-      setVoiceNotice("Ketuk tombol Putar Suara untuk mendengarkan jawaban.");
+      setVoiceNotice(
+        isEn
+          ? "Tap Play Voice to listen to the reply."
+          : "Ketuk tombol Putar Suara untuk mendengarkan jawaban."
+      );
       onDone?.(false);
     });
   }
@@ -573,7 +680,7 @@ export default function VoiceChatbot({
       return;
     }
 
-    const clean = formatTextForSpeech(text);
+    const clean = formatTextForSpeech(text, lang);
     if (!clean) {
       onDone?.(false);
       return;
@@ -583,7 +690,7 @@ export default function VoiceChatbot({
     setVoiceNotice(null);
 
     const activeVoice = voiceOverride ?? selectedVoice;
-    const cacheKey = `${activeVoice}:${clean}`;
+    const cacheKey = `${lang}:${activeVoice}:${clean}`;
     const cachedUrl = audioCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       playStudioAudioUrl(cachedUrl, messageId, clean, onDone);
@@ -599,7 +706,7 @@ export default function VoiceChatbot({
       const response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean, voice: activeVoice }),
+        body: JSON.stringify({ text: clean, voice: activeVoice, lang }),
         signal: controller.signal,
       });
 
@@ -616,11 +723,11 @@ export default function VoiceChatbot({
 
       if (controller.signal.aborted) return;
       setIsPreparingVoice(false);
-      speakWithIndonesianBrowserFallback(clean, messageId, onDone);
+      speakWithBrowserFallback(clean, messageId, onDone);
     } catch (error) {
       if ((error as Error)?.name === "AbortError") return;
       setIsPreparingVoice(false);
-      speakWithIndonesianBrowserFallback(clean, messageId, onDone);
+      speakWithBrowserFallback(clean, messageId, onDone);
     } finally {
       if (ttsAbortRef.current === controller) {
         ttsAbortRef.current = null;
@@ -629,15 +736,14 @@ export default function VoiceChatbot({
   }
 
   function runTourStop(index: number) {
-    if (index >= TOUR_STOPS.length) {
+    if (index >= tourStops.length) {
       tourGenRef.current += 1;
       clearTourTimers();
       setTourActive(false);
       setTourPaused(false);
       tourActiveRef.current = false;
       tourPausedRef.current = false;
-      const doneText =
-        "Tur otomatis selesai! Anda sekarang berada di Studio Custom. Tekan mikrofon kapan saja kalau ingin bertanya atau pindah halaman lagi.";
+      const doneText = dict.assistant.tourDone;
       setDockCaption(doneText);
       const doneId = `tour-done-${Date.now()}`;
       setMessages((prev) => [
@@ -650,7 +756,7 @@ export default function VoiceChatbot({
       return;
     }
 
-    const stop = TOUR_STOPS[index];
+    const stop = tourStops[index];
     const currentGen = tourGenRef.current + 1;
     tourGenRef.current = currentGen;
     clearTourTimers();
@@ -777,11 +883,11 @@ export default function VoiceChatbot({
     setVoiceNotice(null);
 
     if (options?.fromDock) {
-      setDockCaption(`Memproses: "${text}"`);
+      setDockCaption(isEn ? `Processing: "${text}"` : `Memproses: "${text}"`);
     }
 
-    // Fast-path: instant 0ms response for Tur Otomatis Web chip
-    if (/^tur\s+otomatis\s+web$/i.test(text)) {
+    // Fast-path: instant 0ms response for Auto-Tour chip
+    if (/^(tur\s+otomatis\s+web|start\s+web\s+tour)$/i.test(text)) {
       setIsLoading(false);
       startTour();
       return;
@@ -795,6 +901,7 @@ export default function VoiceChatbot({
           message: text,
           previousInteractionId: interactionId ?? undefined,
           currentPath: pathname,
+          lang,
         }),
       });
       const data = (await response.json()) as {
@@ -884,7 +991,7 @@ export default function VoiceChatbot({
 
     try {
       const recognition = new Ctor();
-      recognition.lang = "id-ID";
+      recognition.lang = isEn ? "en-US" : "id-ID";
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
@@ -957,20 +1064,20 @@ export default function VoiceChatbot({
     : "listening";
 
   const latestAssistant =
-    [...messages].reverse().find((m) => m.role === "assistant") ?? INITIAL_MESSAGE;
-  const latestAction = getContextualAction(latestAssistant.text);
+    [...messages].reverse().find((m) => m.role === "assistant") ?? welcomeMessage;
+  const latestAction = getContextualAction(latestAssistant.text, lang);
 
   const statusText = isListening
-    ? "Mendengarkan suara..."
+    ? dict.assistant.statusListening
     : isLoading
-    ? "Menjawab cepat..."
+    ? dict.assistant.statusLoading
     : isPreparingVoice
-    ? "Menyiapkan suara studio..."
+    ? dict.assistant.statusPreparing
     : isSpeaking
-    ? "Sedang berbicara (id-ID)"
-    : "Siap Memandu • id-ID";
+    ? dict.assistant.statusSpeaking
+    : dict.assistant.statusIdle;
 
-  const currentTourStop = TOUR_STOPS[tourIndex] ?? TOUR_STOPS[0];
+  const currentTourStop = tourStops[tourIndex] ?? tourStops[0];
   const showMiniDock = !open && (docked || tourActive);
 
   return (
@@ -1045,7 +1152,7 @@ export default function VoiceChatbot({
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-extrabold leading-tight tracking-wide text-[#fbf7f0]">
-                    Si Canting &bull; Kenanga AI
+                    {dict.assistant.name}
                   </p>
                   <p className="truncate text-[11px] font-medium text-[#e8be76]">
                     {statusText}
@@ -1081,7 +1188,7 @@ export default function VoiceChatbot({
                     <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">
-                    {speakReplies ? "Suara" : "Sunyi"}
+                    {speakReplies ? dict.assistant.soundOn : dict.assistant.soundOff}
                   </span>
                 </button>
                 <button
@@ -1113,7 +1220,7 @@ export default function VoiceChatbot({
                   }`}
                   aria-hidden="true"
                 />
-                <span>Mode Suara</span>
+                <span>{dict.assistant.voiceTab}</span>
               </button>
               <button
                 type="button"
@@ -1131,29 +1238,29 @@ export default function VoiceChatbot({
                   }`}
                   aria-hidden="true"
                 />
-                <span>Mode Chat</span>
+                <span>{dict.assistant.chatTab}</span>
               </button>
             </div>
 
             {/* Compact Studio Voice Persona Strip */}
             <div className="flex items-center justify-between gap-2 border-b border-[#dfd0b8] bg-[#f5ede0] px-3.5 py-1.5 text-[10.5px]">
               <span className="font-semibold text-[#6b4f3d]">
-                Karakter suara:
+                {dict.assistant.voiceLabel}
               </span>
               <div
                 role="group"
-                aria-label="Pilih karakter suara Si Canting"
+                aria-label={dict.assistant.voiceLabel}
                 className="flex items-center gap-1"
               >
-                {VOICE_PERSONAS.map((persona) => {
-                  const isActive = selectedVoice === persona.id;
+                {VOICE_PERSONA_IDS.map((personaId) => {
+                  const isActive = selectedVoice === personaId;
                   return (
                     <button
-                      key={persona.id}
+                      key={personaId}
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => {
-                        setSelectedVoice(persona.id);
+                        setSelectedVoice(personaId);
                         if (isSpeaking || isPreparingVoice) {
                           stopSpeaking();
                         }
@@ -1164,7 +1271,7 @@ export default function VoiceChatbot({
                           : "bg-white/80 text-[#5a3f30] ring-1 ring-[#d8c4a6] hover:bg-[#e7d9c3]"
                       }`}
                     >
-                      {persona.label}
+                      {dict.assistant.personas[personaId]}
                     </button>
                   );
                 })}
@@ -1181,13 +1288,23 @@ export default function VoiceChatbot({
                   </div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6e1412]">
                     {isListening
-                      ? "Anda Sedang Bicara"
+                      ? isEn
+                        ? "You Are Speaking"
+                        : "Anda Sedang Bicara"
                       : isLoading
-                      ? "Si Canting Mencari Info"
+                      ? isEn
+                        ? "Si Canting Is Looking Up Info"
+                        : "Si Canting Mencari Info"
                       : isPreparingVoice
-                      ? "Menyiapkan Suara Studio"
+                      ? isEn
+                        ? "Preparing Studio Voice"
+                        : "Menyiapkan Suara Studio"
                       : isSpeaking
-                      ? "Si Canting Menjawab"
+                      ? isEn
+                        ? "Si Canting Is Replying"
+                        : "Si Canting Menjawab"
+                      : isEn
+                      ? "Ready for Voice Chat"
                       : "Siap Ngobrol Suara"}
                   </p>
                 </div>
@@ -1252,12 +1369,12 @@ export default function VoiceChatbot({
                     {voiceNotice
                       ? voiceNotice
                       : isSpeaking
-                      ? "Ketuk untuk hentikan suara"
+                      ? dict.assistant.tapToStopVoice
                       : isListening
-                      ? "Mendengarkan... Ketuk untuk selesai"
+                      ? dict.assistant.listeningTapDone
                       : voiceSupported
-                      ? "Ketuk untuk Bicara (id-ID)"
-                      : "Gunakan topik cepat atau Mode Chat"}
+                      ? dict.assistant.tapToSpeak
+                      : dict.assistant.voiceFallbackHint}
                   </span>
                 </div>
 
@@ -1265,10 +1382,9 @@ export default function VoiceChatbot({
                 <div className="w-full max-h-[120px] overflow-y-auto rounded-2xl border border-[#decbb0] bg-[#ffffff] px-4 py-3 text-center shadow-[0_2px_10px_rgba(43,24,20,0.06)] sm:max-h-[155px]">
                   <p className="whitespace-pre-line text-[12.5px] leading-relaxed text-[#2b1814]">
                     {isListening
-                      ? interimTranscript ||
-                        "Silakan ucapkan pertanyaan Anda dalam Bahasa Indonesia..."
+                      ? interimTranscript || dict.assistant.listeningPrompt
                       : isLoading
-                      ? "Membuka catatan motif & harga resmi Kenanga Batik..."
+                      ? dict.assistant.searchingPrompt
                       : latestAssistant.text}
                   </p>
 
@@ -1286,8 +1402,8 @@ export default function VoiceChatbot({
 
                 {/* Quick Voice Topic Chips */}
                 <div className="mt-2.5 flex w-full flex-wrap justify-center gap-1.5 sm:mt-3">
-                  {VOICE_TOPICS.map((topic) => {
-                    const isTourChip = topic === "Tur Otomatis Web";
+                  {dict.assistant.voiceTopics.map((topic, idx) => {
+                    const isTourChip = idx === 0;
                     return (
                       <button
                         key={topic}
@@ -1313,8 +1429,8 @@ export default function VoiceChatbot({
               /* TAB 2: Full-Height Mode Chat with Distinct Layered Tones */
               <>
                 <div className="flex gap-1.5 overflow-x-auto border-b border-[#d9c7ac] bg-[#fcf9f3] px-3.5 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {QUICK_PROMPTS.map((prompt) => {
-                    const isTourChip = prompt === "Tur Otomatis Web";
+                  {dict.assistant.quickPrompts.map((prompt, idx) => {
+                    const isTourChip = idx === 0;
                     return (
                       <button
                         key={prompt}
@@ -1391,7 +1507,7 @@ export default function VoiceChatbot({
                       speakingMessageId === msg.id && isSpeaking;
                     const action =
                       !isUser && msg.id !== "welcome"
-                        ? getContextualAction(msg.text)
+                        ? getContextualAction(msg.text, lang)
                         : null;
 
                     return (
@@ -1442,8 +1558,8 @@ export default function VoiceChatbot({
                             <div className="mt-1 flex items-center gap-2 px-1">
                               <span className="text-[10px] font-medium text-[#7c6150]">
                                 {msg.source === "gemini"
-                                  ? "Gemini AI"
-                                  : "Info Cepat"}
+                                  ? dict.assistant.sourceGemini
+                                  : dict.assistant.sourceFallback}
                               </span>
                               <button
                                 type="button"
@@ -1466,7 +1582,7 @@ export default function VoiceChatbot({
                                       className="h-2.5 w-2.5 animate-spin"
                                       aria-hidden="true"
                                     />
-                                    <span>Menyiapkan...</span>
+                                    <span>{dict.assistant.preparingVoice}</span>
                                   </>
                                 ) : isThisSpeaking ? (
                                   <>
@@ -1474,7 +1590,7 @@ export default function VoiceChatbot({
                                       className="h-2.5 w-2.5 fill-current"
                                       aria-hidden="true"
                                     />
-                                    <span>Hentikan</span>
+                                    <span>{dict.assistant.stopVoice}</span>
                                   </>
                                 ) : (
                                   <>
@@ -1482,7 +1598,7 @@ export default function VoiceChatbot({
                                       className="h-2.5 w-2.5"
                                       aria-hidden="true"
                                     />
-                                    <span>Putar Suara</span>
+                                    <span>{dict.assistant.playVoice}</span>
                                   </>
                                 )}
                               </button>
@@ -1503,7 +1619,7 @@ export default function VoiceChatbot({
                         />
                       </span>
                       <div className="rounded-2xl rounded-bl-sm border border-[#dfd0b8] bg-[#ffffff] px-3.5 py-2.5 text-xs text-[#6b4f3d] shadow-xs">
-                        Si Canting sedang membaca katalog&hellip;
+                        {dict.assistant.thinkingBubble}
                       </div>
                     </div>
                   )}
@@ -1513,7 +1629,7 @@ export default function VoiceChatbot({
                 {/* WA Shortcut */}
                 <div className="flex items-center justify-between border-t border-[#d8c4a6] bg-[#e7d9c3]/85 px-4 py-2 text-[11px] text-[#583e2f]">
                   <span className="truncate">
-                    {voiceNotice ? voiceNotice : "Butuh konfirmasi stok cepat?"}
+                    {voiceNotice ? voiceNotice : dict.assistant.waHint}
                   </span>
                   <a
                     href={buildWhatsAppUrl(
@@ -1570,7 +1686,7 @@ export default function VoiceChatbot({
                     value={input}
                     maxLength={500}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ketik pertanyaan seputar batik..."
+                    placeholder={dict.assistant.inputPlaceholder}
                     aria-label="Pertanyaan untuk Si Canting"
                     className="h-10 min-w-0 flex-1 rounded-full border border-[#dfd0b8] bg-[#f5efe6] px-4 text-xs text-[#2b1814] placeholder:text-[#7c6150] focus:border-[#6e1412] focus:outline-none"
                   />
@@ -1624,21 +1740,21 @@ export default function VoiceChatbot({
                 <div className="min-w-0">
                   <p className="truncate text-[11px] font-extrabold leading-tight tracking-wide text-[#f7dca4]">
                     {tourActive
-                      ? `Tur ${tourIndex + 1}/${TOUR_STOPS.length} • ${currentTourStop.label}`
-                      : "Mode Pemandu Suara"}
+                      ? `${isEn ? "Tour" : "Tur"} ${tourIndex + 1}/${tourStops.length} • ${currentTourStop.label}`
+                      : dict.assistant.dockModeTitle}
                   </p>
                   <p className="truncate text-[10px] text-[#fbf7f0]/80">
                     {isListening
-                      ? "Mendengarkan perintah suara..."
+                      ? dict.assistant.dockListening
                       : isLoading
-                      ? "Si Canting memproses..."
+                      ? dict.assistant.dockLoading
                       : isPreparingVoice
-                      ? "Menyiapkan suara studio..."
+                      ? dict.assistant.dockPreparing
                       : isSpeaking
-                      ? "Sedang memandu (id-ID)"
+                      ? dict.assistant.dockSpeaking
                       : tourActive && tourPaused
-                      ? "Tur dijeda"
-                      : "Siap menerima perintah"}
+                      ? dict.assistant.dockPaused
+                      : dict.assistant.dockReady}
                   </p>
                 </div>
               </div>
@@ -1652,7 +1768,7 @@ export default function VoiceChatbot({
                   className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2.5 py-2 text-[10px] font-bold text-[#fbf7f0] transition-colors hover:bg-white/20 sm:py-1.5"
                 >
                   <Maximize2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Buka</span>
+                  <span className="hidden sm:inline">{dict.assistant.dockOpen}</span>
                 </button>
                 <button
                   type="button"
@@ -1671,7 +1787,7 @@ export default function VoiceChatbot({
               <div className="flex items-start justify-between gap-2">
                 <p className="line-clamp-2 text-[11.5px] leading-snug text-[#2b1814]">
                   {isListening
-                    ? interimTranscript || "Ucapkan perintah, misal: 'scroll ke bawah' atau 'buka koleksi'..."
+                    ? interimTranscript || dict.assistant.dockListenHint
                     : dockCaption}
                 </p>
                 <span className="shrink-0 rounded-full border border-[#d6c2a5] bg-[#f2e8da] px-2 py-0.5 text-[9.5px] font-bold text-[#4a1812]">
@@ -1711,12 +1827,12 @@ export default function VoiceChatbot({
                     {tourPaused ? (
                       <>
                         <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                        <span>Lanjut</span>
+                        <span>{dict.assistant.dockResume}</span>
                       </>
                     ) : (
                       <>
                         <Pause className="h-3 w-3" aria-hidden="true" />
-                        <span>Jeda</span>
+                        <span>{dict.assistant.dockPause}</span>
                       </>
                     )}
                   </button>
@@ -1725,7 +1841,7 @@ export default function VoiceChatbot({
                     onClick={handleSkipTourStop}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#4a1812] px-2.5 py-1.5 text-[11px] font-bold text-[#fffbf4] transition-colors hover:bg-[#6e1412]"
                   >
-                    <span>Lewati</span>
+                    <span>{dict.assistant.dockSkip}</span>
                     <SkipForward className="h-3 w-3" aria-hidden="true" />
                   </button>
                   <button
@@ -1737,7 +1853,7 @@ export default function VoiceChatbot({
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6e1412] transition-colors hover:bg-[#6e1412] hover:text-white"
                   >
                     <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-                    <span>Stop</span>
+                    <span>{dict.assistant.dockStop}</span>
                   </button>
                 </div>
               ) : (
@@ -1748,7 +1864,7 @@ export default function VoiceChatbot({
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3f251b] transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-white"
                   >
                     <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                    <span>Turun</span>
+                    <span>{dict.assistant.dockDown}</span>
                   </button>
                   <button
                     type="button"
@@ -1756,7 +1872,7 @@ export default function VoiceChatbot({
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#d6c2a5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3f251b] transition-colors hover:border-[#6e1412] hover:bg-[#6e1412] hover:text-white"
                   >
                     <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                    <span>Naik</span>
+                    <span>{dict.assistant.dockUp}</span>
                   </button>
                   <button
                     type="button"
@@ -1764,7 +1880,7 @@ export default function VoiceChatbot({
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#4a1812] px-2.5 py-1.5 text-[11px] font-bold text-[#fffbf4] transition-colors hover:bg-[#6e1412]"
                   >
                     <Compass className="h-3 w-3 text-[#e8be76]" aria-hidden="true" />
-                    <span>Tur Web</span>
+                    <span>{dict.assistant.dockTour}</span>
                   </button>
                   {(isSpeaking || isPreparingVoice) && (
                     <button

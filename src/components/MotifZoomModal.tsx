@@ -19,10 +19,16 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { formatRupiah, PRICE_DISCLAIMER } from "@/lib/pricing";
+import { formatRupiah, getPriceDisclaimer } from "@/lib/pricing";
 import { computeCoverLoupeStyle } from "@/lib/loupe";
 import type { CatalogProduct } from "@/lib/types";
 import { buildProductOrderUrl } from "@/lib/whatsapp";
+import {
+  getLocalizedCategory,
+  getLocalizedProduct,
+  getLocalizedStockStatus,
+} from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 
 type InspectMode = "loupe25" | "loupe40" | "pan";
 
@@ -32,21 +38,27 @@ const HOTSPOTS = [
     x: 34,
     y: 36,
     label: "Detail Isen-Isen",
+    labelEn: "Isen-Isen Detail",
     note: "Titik dan garis halus pengisi motif dikerjakan telaten agar kain tampak hidup dari dekat.",
+    noteEn: "Delicate filler dots and fine lines are drawn carefully so the motif feels alive up close.",
   },
   {
     id: 2,
     x: 68,
     y: 44,
     label: "Garis Malam",
+    labelEn: "Beeswax Lines",
     note: "Batas warna tegas hasil goresan malam canting/cap menjaga presisi tepi ornamen utama.",
+    noteEn: "Crisp borders formed by canting or stamp wax keep every main ornament edge precise.",
   },
   {
     id: 3,
     x: 48,
     y: 72,
     label: "Serat & Pewarnaan",
+    labelEn: "Weave & Dyeing",
     note: "Warna meresap rata ke serat kain mori asli — foto ditampilkan tanpa filter warna.",
+    noteEn: "Dye absorbs evenly into authentic cotton mori weave — photo shown with zero color filters.",
   },
 ] as const;
 
@@ -61,6 +73,9 @@ export default function MotifZoomModal({
   onClose,
   onJumpToCalculator,
 }: MotifZoomModalProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
+  const localizedProduct = product ? getLocalizedProduct(product, lang) : null;
   const [mode, setMode] = useState<InspectMode>("loupe25");
   const [loupe, setLoupe] = useState({
     x: 50,
@@ -208,7 +223,7 @@ export default function MotifZoomModal({
   }
 
   const zoomFactor = mode === "loupe40" ? 4 : 2.5;
-  const zoomBadge = mode === "loupe40" ? "4×" : "2,5×";
+  const zoomBadge = mode === "loupe40" ? "4×" : isEn ? "2.5×" : "2,5×";
   const lensSize = canvasSize.width >= 400 ? 160 : 128;
   const loupeStyle = computeCoverLoupeStyle({
     containerWidth: canvasSize.width,
@@ -250,7 +265,7 @@ export default function MotifZoomModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Tutup meja inspeksi motif"
+              aria-label={isEn ? "Close motif inspection table" : "Tutup meja inspeksi motif"}
               className="absolute right-3 top-3 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] shadow-md transition-colors hover:bg-[var(--bg-elevated)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -274,7 +289,7 @@ export default function MotifZoomModal({
                     }`}
                   >
                     <Search className="h-3 w-3" aria-hidden="true" />
-                    <span>Lensa 2,5&times;</span>
+                    <span>{isEn ? "2.5× Loupe" : "Lensa 2,5×"}</span>
                   </button>
                   <button
                     type="button"
@@ -289,7 +304,7 @@ export default function MotifZoomModal({
                     }`}
                   >
                     <Search className="h-3 w-3" aria-hidden="true" />
-                    <span>Lensa 4&times;</span>
+                    <span>{isEn ? "4× Loupe" : "Lensa 4×"}</span>
                   </button>
                   <button
                     type="button"
@@ -301,7 +316,7 @@ export default function MotifZoomModal({
                     }`}
                   >
                     <Move className="h-3 w-3" aria-hidden="true" />
-                    <span>Geser Penuh</span>
+                    <span>{isEn ? "Full Pan" : "Geser Penuh"}</span>
                   </button>
                 </div>
 
@@ -376,7 +391,11 @@ export default function MotifZoomModal({
                           event.stopPropagation();
                           focusHotspot(spot);
                         }}
-                        aria-label={`Fokus ke titik ${spot.id}: ${spot.label}`}
+                        aria-label={
+                          isEn
+                            ? `Focus on point ${spot.id}: ${spot.labelEn}`
+                            : `Fokus ke titik ${spot.id}: ${spot.label}`
+                        }
                         style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
                         className={`absolute z-20 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 text-xs font-extrabold shadow-lg transition-transform hover:scale-110 ${
                           isActive
@@ -420,8 +439,10 @@ export default function MotifZoomModal({
                 {/* Hint bar at bottom of canvas */}
                 <div className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-[#1a100e]/80 px-3 py-1 text-[10px] font-medium text-[#f6efe4] backdrop-blur-sm">
                   {mode === "pan"
-                    ? "Seret untuk menjelajahi serat kain"
-                    : "Geser kursor / sentuh layar (atau klik titik 1–3)"}
+                    ? isEn
+                      ? "Drag to inspect fabric weave"
+                      : "Seret untuk menjelajahi serat kain"
+                    : dict.zoomModal.hint}
                 </div>
               </div>
 
@@ -433,10 +454,10 @@ export default function MotifZoomModal({
                   </span>
                   <div>
                     <p className="font-bold text-[var(--text-primary)]">
-                      {currentSpot.label}
+                      {isEn ? currentSpot.labelEn : currentSpot.label}
                     </p>
                     <p className="mt-0.5 text-[var(--text-muted)]">
-                      {currentSpot.note}
+                      {isEn ? currentSpot.noteEn : currentSpot.note}
                     </p>
                   </div>
                 </div>
@@ -448,7 +469,7 @@ export default function MotifZoomModal({
               <div>
                 <div className="flex flex-wrap items-center gap-2 pr-8">
                   <span className="rounded-full bg-[var(--bg-nav)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-on-dark)]">
-                    Batik {product.category}
+                    {getLocalizedCategory(product.category, lang)}
                   </span>
                   <span
                     className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
@@ -457,7 +478,7 @@ export default function MotifZoomModal({
                         : "border-[var(--brand-accent)]/50 bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                     }`}
                   >
-                    {product.stockStatus}
+                    {getLocalizedStockStatus(product.stockStatus, lang)}
                   </span>
                 </div>
 
@@ -472,14 +493,14 @@ export default function MotifZoomModal({
                   {formatRupiah(product.price)}
                 </p>
 
-                {product.detailNote && (
+                {localizedProduct?.detailNote && (
                   <p className="mt-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">
-                    {product.detailNote}
+                    {localizedProduct.detailNote}
                   </p>
                 )}
 
                 <p className="mt-4 text-sm leading-relaxed text-[var(--text-muted)]">
-                  {product.description}
+                  {localizedProduct?.description ?? product.description}
                 </p>
 
                 <div className="mt-4 flex items-start gap-2 rounded-xl bg-[var(--bg-elevated)]/80 px-3 py-2.5 text-[11px] text-[var(--text-muted)]">
@@ -488,15 +509,17 @@ export default function MotifZoomModal({
                     aria-hidden="true"
                   />
                   <span>
-                    Foto kain asli tanpa filter warna — warna dapat sedikit
-                    berbeda tergantung layar perangkat. {PRICE_DISCLAIMER}
+                    {isEn
+                      ? "Authentic unretouched fabric photo — slight shade variance depends on your screen. "
+                      : "Foto kain asli tanpa filter warna — warna dapat sedikit berbeda tergantung layar perangkat. "}
+                    {getPriceDisclaimer(lang)}
                   </span>
                 </div>
 
                 {/* Hotspot shortcut chips */}
                 <div className="mt-4">
                   <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                    Titik Fokus Inspeksi
+                    {isEn ? "Inspection Focus Points" : "Titik Fokus Inspeksi"}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {HOTSPOTS.map((spot) => (
@@ -511,7 +534,7 @@ export default function MotifZoomModal({
                         }`}
                       >
                         <span className="font-bold">{spot.id}.</span>
-                        <span>{spot.label}</span>
+                        <span>{isEn ? spot.labelEn : spot.label}</span>
                       </button>
                     ))}
                   </div>
@@ -521,13 +544,13 @@ export default function MotifZoomModal({
               {/* Action Buttons */}
               <div className="mt-6 flex flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-4">
                 <a
-                  href={buildProductOrderUrl(product)}
+                  href={buildProductOrderUrl(product, lang)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-sm font-bold text-[var(--text-on-dark)] shadow-[0_3px_0_rgba(42,24,18,0.28)] transition-all hover:brightness-110"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Pesan Motif Ini via WhatsApp</span>
+                  <span>{dict.zoomModal.waBtn}</span>
                 </a>
 
                 <button
@@ -536,7 +559,7 @@ export default function MotifZoomModal({
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                 >
                   <Calculator className="h-4 w-4" aria-hidden="true" />
-                  <span>Hitung Kebutuhan Kain</span>
+                  <span>{dict.zoomModal.calcBtn}</span>
                 </button>
               </div>
             </div>

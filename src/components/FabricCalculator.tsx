@@ -12,16 +12,17 @@ import {
   Share2,
 } from "lucide-react";
 import {
-  BATIK_TECHNIQUE_OPTIONS,
   calculateFabricEstimate,
-  FABRIC_LENGTH_OPTIONS,
   formatRupiah,
+  getLengthOptions,
+  getPriceDisclaimer,
+  getTechniqueOptions,
   OFFICIAL_PRICE_MATRIX,
-  PRICE_DISCLAIMER,
   type BatikTechnique,
   type FabricLength,
 } from "@/lib/pricing";
 import { buildCalculatorOrderUrl } from "@/lib/whatsapp";
+import { useLanguage } from "./LanguageProvider";
 import type { CustomDesignState } from "./BatikCustomStudio";
 import ScrollReveal from "./ScrollReveal";
 
@@ -32,8 +33,8 @@ const LENGTH_GUIDES: Record<FabricLength, string> = {
 };
 
 const OCCASION_OPTIONS = [
-  "Acara Formal / Kondangan",
-  "Ngampus / Santai / Harian",
+  { id: "formal", labelId: "Acara Formal / Kondangan", labelEn: "Formal Event / Wedding" },
+  { id: "casual", labelId: "Ngampus / Santai / Harian", labelEn: "Campus / Casual / Daily" },
 ] as const;
 
 interface FabricCalculatorProps {
@@ -45,10 +46,21 @@ export default function FabricCalculator({
   prefilledMotif,
   customDesign,
 }: FabricCalculatorProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
+  const lengthOptions = getLengthOptions(lang);
+  const techniqueOptions = getTechniqueOptions(lang);
+  const lengthGuides: Record<FabricLength, string> = isEn
+    ? {
+        "2m": "Standard 1 shirt / top piece",
+        "2.25m": "Long sleeves / relaxed cut",
+        "2.5m": "Dress / long tunic / wide skirt",
+      }
+    : LENGTH_GUIDES;
   const [length, setLength] = useState<FabricLength>("2m");
   const [technique, setTechnique] = useState<BatikTechnique>("Kombinasi");
   const [quantity, setQuantity] = useState(1);
-  const [occasion, setOccasion] = useState<string>(OCCASION_OPTIONS[0]);
+  const [occasion, setOccasion] = useState<string>(OCCASION_OPTIONS[0].id);
   const [motifName, setMotifName] = useState("");
   const [customLengthNote, setCustomLengthNote] = useState("");
   const [sendNotice, setSendNotice] = useState<string | null>(null);
@@ -78,16 +90,20 @@ export default function FabricCalculator({
 
   const hasCustomDesign = Boolean(customDesign?.hasStrokes);
   const estimate = calculateFabricEstimate(length, technique, quantity);
+  const occasionLabel =
+    OCCASION_OPTIONS.find((o) => o.id === occasion)?.[isEn ? "labelEn" : "labelId"] ??
+    (isEn ? OCCASION_OPTIONS[0].labelEn : OCCASION_OPTIONS[0].labelId);
   const waHref = buildCalculatorOrderUrl({
     length,
     technique,
     quantity: estimate.quantity,
-    occasion,
+    occasion: occasionLabel,
     motifName: motifName.trim() || undefined,
     customLengthNote: customLengthNote.trim() || undefined,
     hasCustomDesign,
     customDesignTitle: customDesign?.title || undefined,
     fabricColorName: hasCustomDesign ? customDesign?.fabricColorName : undefined,
+    lang,
   });
 
   const handleSaveAndSendWA = async () => {
@@ -110,7 +126,7 @@ export default function FabricCalculator({
           quantity: estimate.quantity,
           totalMetersLabel,
           estimateLabel: formatRupiah(estimate.totalPrice),
-          occasion,
+          occasion: occasionLabel,
         },
         "png"
       );
@@ -145,8 +161,12 @@ export default function FabricCalculator({
 
       setSendNotice(
         copied
-          ? "Desain PNG otomatis diunduh & disalin! Di WhatsApp Web cukup tekan Ctrl+V atau lampirkan file PNG yang tersimpan."
-          : "Desain PNG otomatis diunduh! Lampirkan file tersebut di chat WhatsApp yang baru dibuka."
+          ? isEn
+            ? "PNG design downloaded & copied! On WhatsApp Web simply press Ctrl+V or attach the saved PNG file."
+            : "Desain PNG otomatis diunduh & disalin! Di WhatsApp Web cukup tekan Ctrl+V atau lampirkan file PNG yang tersimpan."
+          : isEn
+            ? "PNG design downloaded! Attach the saved file inside the WhatsApp chat that just opened."
+            : "Desain PNG otomatis diunduh! Lampirkan file tersebut di chat WhatsApp yang baru dibuka."
       );
       window.open(waHref, "_blank", "noopener,noreferrer");
     } finally {
@@ -178,8 +198,12 @@ export default function FabricCalculator({
         type: "image/png",
       });
       await navigator.share({
-        title: "Desain Motif Custom — Kenanga Batik",
-        text: `Halo Kenanga Batik, ini desain motif custom saya (${lengthLabel}, Batik ${technique}, ${estimate.quantity} lembar, estimasi ${formatRupiah(estimate.totalPrice)}).`,
+        title: isEn
+          ? "Custom Motif Design — Kenanga Batik"
+          : "Desain Motif Custom — Kenanga Batik",
+        text: isEn
+          ? `Hello Kenanga Batik, here is my custom motif design (${lengthLabel}, ${technique}, ${estimate.quantity} ${estimate.quantity === 1 ? "sheet" : "sheets"}, estimate ${formatRupiah(estimate.totalPrice)}).`
+          : `Halo Kenanga Batik, ini desain motif custom saya (${lengthLabel}, Batik ${technique}, ${estimate.quantity} lembar, estimasi ${formatRupiah(estimate.totalPrice)}).`,
         files: [file],
       });
     } catch {
@@ -198,19 +222,17 @@ export default function FabricCalculator({
         <ScrollReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Kalkulator Harga Resmi
+              {isEn ? "Official Rate Calculator" : "Kalkulator Harga Resmi"}
             </p>
             <h2
               id="kalkulator-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-[2.75rem]"
             >
-              Kalkulator Kain Custom
+              {dict.custom.calcTitle}
             </h2>
           </div>
           <p className="max-w-md border-l-2 border-[var(--brand-primary)] pl-4 text-sm leading-relaxed text-[var(--text-muted)]">
-            Kenanga Batik menjual <strong>kain batik per ukuran panjang</strong>{" "}
-            (bukan baju jadi S&ndash;XL). Hitung estimasi kebutuhan &amp; kirim
-            langsung ke WhatsApp.
+            {dict.custom.calcDesc}
           </p>
         </ScrollReveal>
 
@@ -229,11 +251,11 @@ export default function FabricCalculator({
                   aria-hidden="true"
                 />
                 <span className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-primary)]">
-                  1. Pilih Ukuran Panjang Kain
+                  1. {dict.calculator.lengthLabel}
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {FABRIC_LENGTH_OPTIONS.map((opt) => {
+                {lengthOptions.map((opt) => {
                   const isActive = length === opt.value;
                   return (
                     <button
@@ -257,7 +279,7 @@ export default function FabricCalculator({
                             : "text-[var(--text-muted)]"
                         }`}
                       >
-                        {LENGTH_GUIDES[opt.value]}
+                        {lengthGuides[opt.value]}
                       </span>
                     </button>
                   );
@@ -268,10 +290,10 @@ export default function FabricCalculator({
             {/* Step 2: Technique */}
             <div className="mt-6">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-primary)]">
-                2. Pilih Teknik Batik
+                2. {dict.calculator.techLabel}
               </p>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {BATIK_TECHNIQUE_OPTIONS.map((opt) => {
+                {techniqueOptions.map((opt) => {
                   const isActive = technique === opt.value;
                   const unitPrice = OFFICIAL_PRICE_MATRIX[length][opt.value];
                   return (
@@ -294,7 +316,7 @@ export default function FabricCalculator({
                             : "text-[var(--brand-primary)]"
                         }`}
                       >
-                        {formatRupiah(unitPrice)} / lembar
+                        {formatRupiah(unitPrice)} / {isEn ? "sheet" : "lembar"}
                       </span>
                     </button>
                   );
@@ -306,13 +328,13 @@ export default function FabricCalculator({
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-primary)]">
-                  3. Jumlah Lembar
+                  3. {isEn ? "Quantity (Sheets)" : "Jumlah Lembar"}
                 </p>
                 <div className="mt-2.5 inline-flex items-center gap-2 rounded-xl border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] p-1.5">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    aria-label="Kurangi jumlah lembar"
+                    aria-label={isEn ? "Decrease sheet quantity" : "Kurangi jumlah lembar"}
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
@@ -323,7 +345,7 @@ export default function FabricCalculator({
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
-                    aria-label="Tambah jumlah lembar"
+                    aria-label={isEn ? "Increase sheet quantity" : "Tambah jumlah lembar"}
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
@@ -333,16 +355,16 @@ export default function FabricCalculator({
 
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-primary)]">
-                  4. Keperluan Acara
+                  4. {isEn ? "Occasion" : "Keperluan Acara"}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {OCCASION_OPTIONS.map((opt) => {
-                    const isActive = occasion === opt;
+                    const isActive = occasion === opt.id;
                     return (
                       <button
-                        key={opt}
+                        key={opt.id}
                         type="button"
-                        onClick={() => setOccasion(opt)}
+                        onClick={() => setOccasion(opt.id)}
                         aria-pressed={isActive}
                         className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           isActive
@@ -350,7 +372,7 @@ export default function FabricCalculator({
                             : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:border-[var(--border-strong)]"
                         }`}
                       >
-                        {opt}
+                        {isEn ? opt.labelEn : opt.labelId}
                       </button>
                     );
                   })}
@@ -365,9 +387,9 @@ export default function FabricCalculator({
                   htmlFor="calc-motif"
                   className="block text-xs font-bold text-[var(--text-primary)]"
                 >
-                  Motif Pilihan{" "}
+                  {isEn ? "Preferred Motif" : "Motif Pilihan"}{" "}
                   <span className="font-normal text-[var(--text-muted)]">
-                    (opsional)
+                    ({isEn ? "optional" : "opsional"})
                   </span>
                 </label>
                 <input
@@ -375,7 +397,11 @@ export default function FabricCalculator({
                   type="text"
                   value={motifName}
                   onChange={(event) => setMotifName(event.target.value)}
-                  placeholder="Contoh: Merak Kenanga, Parang..."
+                  placeholder={
+                    isEn
+                      ? "Example: Merak Kenanga, Parang..."
+                      : "Contoh: Merak Kenanga, Parang..."
+                  }
                   className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
@@ -385,9 +411,9 @@ export default function FabricCalculator({
                   htmlFor="calc-custom-note"
                   className="block text-xs font-bold text-[var(--text-primary)]"
                 >
-                  Catatan Custom Panjang{" "}
+                  {isEn ? "Custom Length Notes" : "Catatan Custom Panjang"}{" "}
                   <span className="font-normal text-[var(--text-muted)]">
-                    (opsional)
+                    ({isEn ? "optional" : "opsional"})
                   </span>
                 </label>
                 <input
@@ -395,7 +421,11 @@ export default function FabricCalculator({
                   type="text"
                   value={customLengthNote}
                   onChange={(event) => setCustomLengthNote(event.target.value)}
-                  placeholder="Contoh: butuh 3 m / seragam keluarga"
+                  placeholder={
+                    isEn
+                      ? "Example: need 3 m / family uniform"
+                      : "Contoh: butuh 3 m / seragam keluarga"
+                  }
                   className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
@@ -406,7 +436,7 @@ export default function FabricCalculator({
           <div className="flex flex-col justify-between rounded-2xl border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-origin-panel)] p-5 text-[var(--text-on-dark)] shadow-[0_5px_0_rgba(42,24,18,0.22)] sm:p-7 lg:col-span-5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#e5d8c8]">
-                Ringkasan Estimasi
+                {isEn ? "Estimate Summary" : "Ringkasan Estimasi"}
               </p>
 
               <p className="mt-2 font-display text-4xl font-black text-[#fffbf4] sm:text-5xl">
@@ -414,12 +444,19 @@ export default function FabricCalculator({
               </p>
 
               <p className="mt-1.5 text-sm text-[var(--text-on-dark)]/80">
-                {estimate.quantity} lembar &times;{" "}
-                {length.replace(".", ",").replace("m", " m")} (total{" "}
+                {estimate.quantity}{" "}
+                {isEn ? (estimate.quantity === 1 ? "sheet" : "sheets") : "lembar"}{" "}
+                &times;{" "}
+                {isEn
+                  ? length.replace("m", " m")
+                  : length.replace(".", ",").replace("m", " m")}{" "}
+                (total{" "}
                 <strong className="text-[#fffbf4]">
-                  {estimate.totalMeters.toString().replace(".", ",")} m
+                  {isEn
+                    ? `${estimate.totalMeters} m`
+                    : `${estimate.totalMeters.toString().replace(".", ",")} m`}
                 </strong>
-                ) &bull; {formatRupiah(estimate.unitPrice)}/lembar
+                ) &bull; {formatRupiah(estimate.unitPrice)}/{isEn ? "sheet" : "lembar"}
               </p>
 
               {/* Official 3x3 Price Reference Table */}
@@ -427,14 +464,14 @@ export default function FabricCalculator({
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-white/15 bg-black/20 text-[10px] uppercase tracking-[0.1em] text-[#e5d8c8]">
-                      <th className="px-3 py-2 font-bold">Ukuran</th>
+                      <th className="px-3 py-2 font-bold">{isEn ? "Length" : "Ukuran"}</th>
                       <th className="px-2 py-2 font-bold">Cap</th>
-                      <th className="px-2 py-2 font-bold">Kombinasi</th>
+                      <th className="px-2 py-2 font-bold">{isEn ? "Combo" : "Kombinasi"}</th>
                       <th className="px-2 py-2 font-bold">Tulis</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {FABRIC_LENGTH_OPTIONS.map((row) => (
+                    {lengthOptions.map((row) => (
                       <tr
                         key={row.value}
                         className="border-b border-white/10 last:border-b-0"
@@ -459,7 +496,8 @@ export default function FabricCalculator({
                                     : "text-[var(--text-on-dark)]/80 hover:bg-white/10"
                                 }`}
                               >
-                                {OFFICIAL_PRICE_MATRIX[row.value][tech] / 1000}rb
+                                {OFFICIAL_PRICE_MATRIX[row.value][tech] / 1000}
+                                {isEn ? "k" : "rb"}
                               </td>
                             );
                           }
@@ -476,16 +514,21 @@ export default function FabricCalculator({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={customDesign.previewDataUrl}
-                    alt="Pratinjau desain motif custom Anda"
+                    alt={isEn ? "Preview of your custom motif design" : "Pratinjau desain motif custom Anda"}
                     className="h-14 w-20 shrink-0 rounded-lg border border-white/20 object-cover"
                   />
                   <div className="min-w-0 flex-1 text-xs">
                     <p className="inline-flex items-center gap-1 font-bold text-[#f3cfa0]">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Desain Custom Studio Siap Dikirim</span>
+                      <span>
+                        {isEn
+                          ? "Custom Studio Design Ready to Send"
+                          : "Desain Custom Studio Siap Dikirim"}
+                      </span>
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-[#efe5d7]/80">
-                      {customDesign.title || `Kain ${customDesign.fabricColorName}`}
+                      {customDesign.title ||
+                        `${isEn ? "Fabric" : "Kain"} ${customDesign.fabricColorName}`}
                     </p>
                   </div>
                 </div>
@@ -498,8 +541,8 @@ export default function FabricCalculator({
                   aria-hidden="true"
                 />
                 <span>
-                  <strong className="text-[#fffbf4]">NB:</strong>{" "}
-                  {PRICE_DISCLAIMER}
+                  <strong className="text-[#fffbf4]">{dict.calculator.disclaimerPrefix}</strong>{" "}
+                  {getPriceDisclaimer(lang)}
                 </span>
               </div>
             </div>
@@ -523,7 +566,11 @@ export default function FabricCalculator({
                     )}
                     <span>
                       {isExporting
-                        ? "Menyiapkan Desain PNG..."
+                        ? isEn
+                          ? "Preparing PNG Design..."
+                          : "Menyiapkan Desain PNG..."
+                        : isEn
+                        ? "Save PNG Design & Send to WhatsApp"
                         : "Simpan Desain PNG & Kirim ke WhatsApp"}
                     </span>
                   </button>
@@ -535,7 +582,11 @@ export default function FabricCalculator({
                       className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-[#fffbf4] transition-colors hover:bg-white/20"
                     >
                       <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Bagikan File Desain Langsung ke WA (HP)</span>
+                      <span>
+                        {isEn
+                          ? "Share Design File Directly to WA (Mobile)"
+                          : "Bagikan File Desain Langsung ke WA (HP)"}
+                      </span>
                     </button>
                   )}
 
@@ -559,7 +610,9 @@ export default function FabricCalculator({
                     className="h-4 w-4 text-[var(--brand-primary)]"
                     aria-hidden="true"
                   />
-                  <span>Kirim Estimasi ke WhatsApp</span>
+                  <span>
+                    {isEn ? "Send Estimate to WhatsApp" : "Kirim Estimasi ke WhatsApp"}
+                  </span>
                 </a>
               )}
             </div>

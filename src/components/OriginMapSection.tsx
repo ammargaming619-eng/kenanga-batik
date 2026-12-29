@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUp, ExternalLink, MapPin } from "lucide-react";
 import { DIY_PINS, DIY_REGIONS, DIY_VIEWBOX } from "@/data/diyMapPaths";
+import { useLanguage } from "./LanguageProvider";
 import ScrollReveal from "./ScrollReveal";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -84,6 +85,8 @@ const LOCATIONS = [
 ] as const;
 
 export default function OriginMapSection() {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const [activeIndex, setActiveIndex] = useState(0);
   const timelineRef = useRef<HTMLDivElement>(null);
   const activeLocation = LOCATIONS[activeIndex];
@@ -176,18 +179,17 @@ export default function OriginMapSection() {
         <ScrollReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Wilayah &bull; Jejak Kami
+              {dict.jejak.eyebrow}
             </p>
             <h2
               id="jejak-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-[2.75rem]"
             >
-              Akar &amp; Jejak Kenanga Batik
+              {dict.jejak.title}
             </h2>
           </div>
           <p className="max-w-md border-l-2 border-[var(--brand-primary)] pl-4 text-sm leading-relaxed text-[var(--text-muted)]">
-            Setiap helai kain lahir dari ruang hidup pengrajin Bantul hingga
-            panggung pameran Yogyakarta. Pilih titik bernomor untuk mendekat.
+            {dict.jejak.desc}
           </p>
         </ScrollReveal>
 
@@ -204,10 +206,14 @@ export default function OriginMapSection() {
                   className="h-3.5 w-3.5 text-[var(--brand-primary)]"
                   aria-hidden="true"
                 />
-                <span>Peta Daerah Istimewa Yogyakarta &amp; Bantul</span>
+                <span>
+                  {isEn
+                    ? "Map of Special Region of Yogyakarta & Bantul"
+                    : "Peta Daerah Istimewa Yogyakarta & Bantul"}
+                </span>
               </div>
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                03 Titik Lokasi
+                {isEn ? "03 Locations" : "03 Titik Lokasi"}
               </span>
             </div>
 
@@ -404,15 +410,17 @@ export default function OriginMapSection() {
               <div className="flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] bg-[#fffbf4]/85 px-4 py-2 text-[10px] font-semibold text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-[#7a0400] bg-[#d8b8ae]" />
-                  <span>Kab. Bantul (Pusat Produksi)</span>
+                  <span>
+                    {isEn ? "Bantul Regency (Production Hub)" : "Kab. Bantul (Pusat Produksi)"}
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-[#5a4336] bg-[#dbc8b2]" />
-                  <span>Kota Yogyakarta</span>
+                  <span>{isEn ? "Yogyakarta City" : "Kota Yogyakarta"}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-[#6e5849] bg-[#e7dccb]" />
-                  <span>Kabupaten Lain di DIY</span>
+                  <span>{isEn ? "Other DIY Regencies" : "Kabupaten Lain di DIY"}</span>
                 </span>
               </div>
             </div>
@@ -458,7 +466,7 @@ export default function OriginMapSection() {
           <div className="flex flex-col justify-between bg-[var(--bg-origin-panel)] p-6 text-[var(--text-on-dark)] sm:p-8 lg:col-span-5">
             <div className="flex items-center justify-between border-b border-white/15 pb-3 text-[11px] font-bold uppercase tracking-[0.16em]">
               <span className="text-[var(--text-on-dark)]/75">
-                Cerita Wilayah
+                {isEn ? "Region Story" : "Cerita Wilayah"}
               </span>
               <span className="text-[#e5d8c8]">
                 {activeLocation.number} / 03
@@ -476,7 +484,13 @@ export default function OriginMapSection() {
               >
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e5d8c8]">
-                    {activeLocation.eyebrow}
+                    {isEn
+                      ? activeLocation.number === "01"
+                        ? "RT 07 • Production Hub Since 2024"
+                        : activeLocation.number === "02"
+                          ? "Sewon, Bantul • Outreach & PISN 2026 Partner"
+                          : "Exhibition Footprint • Nov 25–30, 2026"
+                      : activeLocation.eyebrow}
                   </p>
                   <h3 className="mt-2 font-serif text-3xl font-bold leading-tight text-[#fffbf4] sm:text-4xl">
                     {activeLocation.title}
@@ -486,7 +500,13 @@ export default function OriginMapSection() {
                     aria-hidden="true"
                   />
                   <p className="mt-4 text-sm leading-relaxed text-[var(--text-on-dark)]/85">
-                    {activeLocation.description}
+                    {isEn
+                      ? activeLocation.number === "01"
+                        ? "The production heart of Kenanga Batik in RT 07 Bakulan Wetan, Patalan, Jetis, Bantul. Starting from 12 batik craft outreach sessions led by ISI Yogyakarta in early 2024 and growing with local women artisans."
+                        : activeLocation.number === "02"
+                          ? "Our academic partner in Sewon, Bantul that initiated the 12 batik craft outreach sessions in early 2024 through the PISN 2026 grant (Kemdiktisaintek) for batik cap–tie-dye innovation and modern design development."
+                          : "The physical exhibition stage where Kenanga Batik collections met visitors in Yogyakarta on November 25–30, 2026 — now preserved so anyone can explore it anytime inside the 3D virtual space."
+                      : activeLocation.description}
                   </p>
                 </div>
 
@@ -513,7 +533,9 @@ export default function OriginMapSection() {
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                 >
-                  <span>{activeLocation.ctaLabel}</span>
+                  <span>
+                    {isEn ? "Open in Google Maps" : activeLocation.ctaLabel}
+                  </span>
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (
@@ -521,7 +543,13 @@ export default function OriginMapSection() {
                   href={activeLocation.ctaHref}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-bold text-[#fffbf4] transition-colors hover:bg-white/20"
                 >
-                  <span>{activeLocation.ctaLabel}</span>
+                  <span>
+                    {isEn
+                      ? activeLocation.ctaType === "scrollDown"
+                        ? "View PISN 2026 Journey"
+                        : "Explore 3D Exhibition"
+                      : activeLocation.ctaLabel}
+                  </span>
                   {activeLocation.ctaType === "scrollDown" ? (
                     <ArrowDown className="h-4 w-4" aria-hidden="true" />
                   ) : (
@@ -538,15 +566,16 @@ export default function OriginMapSection() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                Linimasa Asli &bull; 2024 &ndash; 2026
+                {isEn ? "Original Timeline • 2024 – 2026" : "Linimasa Asli • 2024 – 2026"}
               </p>
               <h3 className="mt-1 font-serif text-2xl font-bold leading-tight text-[var(--text-primary)] sm:text-3xl lg:text-[2.25rem]">
-                Sejarah &amp; Perjalanan PISN 2026
+                {isEn ? "History & PISN 2026 Journey" : "Sejarah & Perjalanan PISN 2026"}
               </h3>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
-              Dari penyuluhan warga RT 07 Bakulan Wetan bersama ISI Yogyakarta
-              hingga pendanaan Program Inovasi Seni Nusantara (Kemdiktisaintek).
+              {isEn
+                ? "From community workshops in RT 07 Bakulan Wetan with ISI Yogyakarta to the Nusantara Art Innovation Program grant (Kemdiktisaintek)."
+                : "Dari penyuluhan warga RT 07 Bakulan Wetan bersama ISI Yogyakarta hingga pendanaan Program Inovasi Seni Nusantara (Kemdiktisaintek)."}
             </p>
           </div>
 
@@ -593,17 +622,41 @@ export default function OriginMapSection() {
                     0{idx + 1}
                   </span>
                   <span className="rounded-full bg-[var(--bg-elevated)] px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                    {item.period}
+                    {isEn
+                      ? idx === 0
+                        ? "Early 2024"
+                        : idx === 1
+                          ? "May – Nov 2026"
+                          : "Nov 25 – 30, 2026"
+                      : item.period}
                   </span>
                 </div>
                 <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--brand-accent)]">
-                  {item.badge}
+                  {isEn
+                    ? idx === 0
+                      ? "ISI Yogyakarta Outreach"
+                      : idx === 1
+                        ? "Funded by Kemdiktisaintek"
+                        : "Physical Exhibition Stage"
+                    : item.badge}
                 </p>
                 <h4 className="mt-1 font-serif text-xl font-bold leading-snug text-[var(--text-primary)]">
-                  {item.title}
+                  {isEn
+                    ? idx === 0
+                      ? "12 First Sessions in RT 07 Bakulan Wetan"
+                      : idx === 1
+                        ? "Nusantara Art Innovation Program (PISN) 2026"
+                        : "Pameran Undagi Yogyakarta Showcase"
+                    : item.title}
                 </h4>
                 <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)] sm:text-[13px]">
-                  {item.description}
+                  {isEn
+                    ? idx === 0
+                      ? "A 2-month batik craft outreach program (12 sessions) from ISI Yogyakarta in Bakulan Wetan, mentored by Dr. Arif Suharson, M.Sn. Enthusiastic participation by RT 07 residents gave birth to Kenanga Batik."
+                      : idx === 1
+                        ? "A follow-up grant approved by the Ministry of Higher Education, Science, and Technology to optimize copper & handmade paper stamp batik, tie-dye, and modern design innovation with Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, and Riza Septriani Dewi, M.Des."
+                        : "The culmination of Bakulan Wetan artisans' work presented directly to the public at Pameran Undagi and now preserved as a Virtual 3D Exhibition to explore anytime."
+                    : item.description}
                 </p>
               </article>
             ))}

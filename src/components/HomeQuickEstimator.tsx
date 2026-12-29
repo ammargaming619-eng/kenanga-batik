@@ -6,14 +6,16 @@ import { ArrowRight, MessageCircle, Minus, Plus, Ruler } from "lucide-react";
 import {
   BATIK_TECHNIQUE_OPTIONS,
   calculateFabricEstimate,
-  FABRIC_LENGTH_OPTIONS,
   formatRupiah,
+  getLengthOptions,
+  getPriceDisclaimer,
   OFFICIAL_PRICE_MATRIX,
-  PRICE_DISCLAIMER,
   type BatikTechnique,
   type FabricLength,
 } from "@/lib/pricing";
 import { buildCalculatorOrderUrl } from "@/lib/whatsapp";
+import { getLocalizedCategory } from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 import ScrollReveal from "./ScrollReveal";
 
 const CUSTOM_QUICK_PICKS = [1.5, 3, 3.5, 4] as const;
@@ -30,6 +32,9 @@ function formatMeters(value: number): string {
 }
 
 export default function HomeQuickEstimator() {
+  const { lang } = useLanguage();
+  const isEn = lang === "en";
+  const lengthOptions = getLengthOptions(lang);
   const [lengthMode, setLengthMode] = useState<FabricLength | "custom">("2m");
   const [customMetersInput, setCustomMetersInput] = useState("3");
   const [customNote, setCustomNote] = useState("");
@@ -40,14 +45,17 @@ export default function HomeQuickEstimator() {
   const safeLength: FabricLength = isCustom ? "2.5m" : lengthMode;
   const customMeters = parseCustomMeters(customMetersInput);
   const estimate = calculateFabricEstimate(safeLength, technique, quantity);
+  const fmtMeters = (v: number) =>
+    isEn ? Number(v.toFixed(2)).toString() : formatMeters(v);
+  const unitLabel = isEn ? (quantity === 1 ? "sheet" : "sheets") : "lembar";
 
   const totalMetersDisplay = isCustom
-    ? formatMeters(customMeters * estimate.quantity)
-    : formatMeters(estimate.totalMeters);
+    ? fmtMeters(customMeters * estimate.quantity)
+    : fmtMeters(estimate.totalMeters);
 
   const unitSizeDisplay = isCustom
-    ? `Custom ${formatMeters(customMeters)} m / lembar`
-    : `${safeLength.replace(".", ",").replace("m", " m")} / lembar`;
+    ? `Custom ${fmtMeters(customMeters)} m / ${isEn ? "sheet" : "lembar"}`
+    : `${isEn ? safeLength.replace("m", " m") : safeLength.replace(".", ",").replace("m", " m")} / ${isEn ? "sheet" : "lembar"}`;
 
   const waHref = buildCalculatorOrderUrl({
     length: safeLength,
@@ -56,6 +64,7 @@ export default function HomeQuickEstimator() {
     customMeters: isCustom ? customMeters : undefined,
     customLengthNote:
       isCustom && customNote.trim() ? customNote.trim() : undefined,
+    lang,
   });
 
   return (
@@ -75,30 +84,40 @@ export default function HomeQuickEstimator() {
             {/* Left Column: Calm Ivory Atelier Order Sheet */}
             <div className="p-6 sm:p-9 lg:col-span-7 lg:p-11">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7b6355]">
-                Estimasi Cepat &bull; Kain Per Ukuran Panjang
+                {isEn ? "Quick Quote • Fabric by Length" : "Estimasi Cepat • Kain Per Ukuran Panjang"}
               </p>
               <h2
                 id="quick-estimator-heading"
                 className="mt-1.5 font-serif text-3xl font-bold leading-tight text-[#221410] sm:text-4xl"
               >
-                Pesan Cepat{" "}
+                {isEn ? "Quick Order " : "Pesan Cepat "}
                 <em className="font-serif italic font-semibold text-[#7a0400]">
-                  via WhatsApp
+                  {isEn ? "via WhatsApp" : "via WhatsApp"}
                 </em>
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5e493d]">
-                Pilih ukuran standar (2 m, 2,25 m, 2,5 m) atau atur panjang{" "}
-                <strong className="font-semibold text-[#221410]">Custom</strong>
-                , lalu kirim estimasi otomatis ke WhatsApp resmi Kenanga Batik.
+                {isEn ? (
+                  <>
+                    Pick a standard length (2 m, 2.25 m, 2.5 m) or set a{" "}
+                    <strong className="font-semibold text-[#221410]">Custom</strong>{" "}
+                    length, then send your quote directly to Kenanga Batik&apos;s official WhatsApp.
+                  </>
+                ) : (
+                  <>
+                    Pilih ukuran standar (2 m, 2,25 m, 2,5 m) atau atur panjang{" "}
+                    <strong className="font-semibold text-[#221410]">Custom</strong>
+                    , lalu kirim estimasi otomatis ke WhatsApp resmi Kenanga Batik.
+                  </>
+                )}
               </p>
 
               {/* Row 1: Panjang Kain (4 options including Custom) */}
               <div className="mt-7">
                 <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-[#7b6355]">
-                  Panjang Kain per Lembar
+                  {isEn ? "Fabric Length per Sheet" : "Panjang Kain per Lembar"}
                 </span>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {FABRIC_LENGTH_OPTIONS.map((opt) => {
+                  {lengthOptions.map((opt) => {
                     const active = lengthMode === opt.value;
                     return (
                       <button
@@ -140,7 +159,7 @@ export default function HomeQuickEstimator() {
                         htmlFor="quick-custom-meters"
                         className="text-xs font-bold text-[#221410]"
                       >
-                        Panjang Custom per Lembar
+                        {isEn ? "Custom Length per Sheet" : "Panjang Custom per Lembar"}
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -158,7 +177,7 @@ export default function HomeQuickEstimator() {
                             className="w-28 rounded-lg border border-[#2a1812]/20 bg-[#fffbf4] py-1.5 pl-3 pr-12 text-sm font-bold text-[#221410] tabular-nums outline-none transition-colors focus:border-[#7a0400]"
                           />
                           <span className="pointer-events-none absolute right-2.5 text-[11px] font-semibold text-[#7b6355]">
-                            meter
+                            {isEn ? "m" : "meter"}
                           </span>
                         </div>
                       </div>
@@ -167,7 +186,7 @@ export default function HomeQuickEstimator() {
                     {/* Quick-pick length chips */}
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       <span className="mr-1 text-[11px] font-medium text-[#7b6355]">
-                        Pilihan cepat:
+                        {isEn ? "Quick picks:" : "Pilihan cepat:"}
                       </span>
                       {CUSTOM_QUICK_PICKS.map((val) => {
                         const isPicked =
@@ -184,7 +203,7 @@ export default function HomeQuickEstimator() {
                                 : "border-[#2a1812]/14 bg-[#fffbf4] text-[#5e493d] hover:border-[#7a0400]/45 hover:text-[#221410]"
                             }`}
                           >
-                            {formatMeters(val)} m
+                            {fmtMeters(val)} m
                           </button>
                         );
                       })}
@@ -195,8 +214,16 @@ export default function HomeQuickEstimator() {
                       type="text"
                       value={customNote}
                       onChange={(event) => setCustomNote(event.target.value)}
-                      placeholder="Catatan opsional, mis. untuk gamis / seragam keluarga"
-                      aria-label="Catatan kebutuhan custom panjang kain"
+                      placeholder={
+                        isEn
+                          ? "Optional note, e.g., for dress or family uniforms"
+                          : "Catatan opsional, mis. untuk gamis / seragam keluarga"
+                      }
+                      aria-label={
+                        isEn
+                          ? "Optional custom length note"
+                          : "Catatan kebutuhan custom panjang kain"
+                      }
                       className="mt-3 w-full rounded-lg border border-[#2a1812]/15 bg-[#fffbf4] px-3 py-2 text-xs text-[#221410] placeholder:text-[#9a8475] outline-none transition-colors focus:border-[#7a0400]"
                     />
                   </div>
@@ -208,7 +235,7 @@ export default function HomeQuickEstimator() {
                 {/* Teknik Batik */}
                 <div>
                   <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-[#7b6355]">
-                    Teknik Batik
+                    {isEn ? "Batik Technique" : "Teknik Batik"}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {BATIK_TECHNIQUE_OPTIONS.map((opt) => {
@@ -225,7 +252,7 @@ export default function HomeQuickEstimator() {
                               : "border-[#2a1812]/14 bg-[#faf3e8] text-[#221410] hover:border-[#7a0400]/45"
                           }`}
                         >
-                          {opt.value}
+                          {isEn && opt.value === "Kombinasi" ? "Combo" : opt.value}
                         </button>
                       );
                     })}
@@ -235,24 +262,24 @@ export default function HomeQuickEstimator() {
                 {/* Jumlah Lembar */}
                 <div>
                   <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-[#7b6355]">
-                    Jumlah Lembar
+                    {isEn ? "Quantity" : "Jumlah Lembar"}
                   </span>
                   <div className="inline-flex h-[44px] w-full items-center justify-between rounded-xl border border-[#2a1812]/14 bg-[#faf3e8] px-1.5">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      aria-label="Kurangi jumlah"
+                      aria-label={isEn ? "Decrease quantity" : "Kurangi jumlah"}
                       className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#2a1812]/12 bg-[#fffbf4] text-[#221410] transition-colors hover:border-[#7a0400]/45 hover:text-[#7a0400]"
                     >
                       <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <span className="text-sm font-extrabold tabular-nums text-[#221410]">
-                      {quantity} lembar
+                      {quantity} {unitLabel}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(50, q + 1))}
-                      aria-label="Tambah jumlah"
+                      aria-label={isEn ? "Increase quantity" : "Tambah jumlah"}
                       className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#2a1812]/12 bg-[#fffbf4] text-[#221410] transition-colors hover:border-[#7a0400]/45 hover:text-[#7a0400]"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -267,7 +294,7 @@ export default function HomeQuickEstimator() {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7b6355]">
-                    Ringkasan Estimasi
+                    {isEn ? "Quote Summary" : "Ringkasan Estimasi"}
                   </p>
                   <span className="rounded-full border border-[#2a1812]/12 bg-[#fffbf4] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5e493d]">
                     Ready &amp; Custom
@@ -277,21 +304,21 @@ export default function HomeQuickEstimator() {
                 {/* Itemized Summary */}
                 <dl className="mt-4 space-y-2.5 border-y border-dashed border-[#2a1812]/18 py-4 text-sm">
                   <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-[#6b5548]">Ukuran Kain</dt>
+                    <dt className="text-[#6b5548]">{isEn ? "Fabric Size" : "Ukuran Kain"}</dt>
                     <dd className="text-right font-semibold text-[#221410]">
                       {unitSizeDisplay}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-[#6b5548]">Teknik Batik</dt>
+                    <dt className="text-[#6b5548]">{isEn ? "Technique" : "Teknik Batik"}</dt>
                     <dd className="font-semibold text-[#221410]">
-                      Batik {technique}
+                      {getLocalizedCategory(technique, lang)}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-[#6b5548]">Total Kain</dt>
+                    <dt className="text-[#6b5548]">{isEn ? "Total Fabric" : "Total Kain"}</dt>
                     <dd className="font-semibold tabular-nums text-[#221410]">
-                      {estimate.quantity} lembar ({totalMetersDisplay} m)
+                      {estimate.quantity} {unitLabel} ({totalMetersDisplay} m)
                     </dd>
                   </div>
                 </dl>
@@ -301,13 +328,13 @@ export default function HomeQuickEstimator() {
                   {isCustom ? (
                     <>
                       <p className="font-serif text-2xl font-bold leading-snug text-[#7a0400] sm:text-[1.75rem]">
-                        Konfirmasi via WhatsApp
+                        {isEn ? "Confirm via WhatsApp" : "Konfirmasi via WhatsApp"}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-[#5e493d]">
-                        Acuan resmi 2,5 m Batik {technique}:{" "}
+                        {isEn ? `Official 2.5 m ${getLocalizedCategory(technique, lang)} ref: ` : `Acuan resmi 2,5 m Batik ${technique}: `}
                         <strong className="font-bold text-[#221410]">
                           {formatRupiah(OFFICIAL_PRICE_MATRIX["2.5m"][technique])}
-                          /lembar
+                          /{isEn ? "sheet" : "lembar"}
                         </strong>
                       </p>
                     </>
@@ -317,13 +344,13 @@ export default function HomeQuickEstimator() {
                         {formatRupiah(estimate.totalPrice)}
                       </p>
                       <p className="mt-1 text-xs font-medium text-[#5e493d]">
-                        {formatRupiah(estimate.unitPrice)} / lembar
+                        {formatRupiah(estimate.unitPrice)} / {isEn ? "sheet" : "lembar"}
                       </p>
                     </>
                   )}
 
                   <p className="mt-2.5 text-[11px] leading-relaxed text-[#6b5548]">
-                    * {PRICE_DISCLAIMER}
+                    * {getPriceDisclaimer(lang)}
                   </p>
                 </div>
               </div>
@@ -338,7 +365,11 @@ export default function HomeQuickEstimator() {
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {isCustom
-                      ? "Tanya Harga Custom di WhatsApp"
+                      ? isEn
+                        ? "Ask Custom Price on WhatsApp"
+                        : "Tanya Harga Custom di WhatsApp"
+                      : isEn
+                      ? "Send Quote to WhatsApp"
                       : "Kirim Estimasi ke WhatsApp"}
                   </span>
                 </a>
@@ -347,7 +378,11 @@ export default function HomeQuickEstimator() {
                   href="/custom"
                   className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#5e493d] transition-colors hover:text-[#7a0400]"
                 >
-                  <span>Buka Kalkulator Lengkap &amp; Tabel Harga Resmi</span>
+                  <span>
+                    {isEn
+                      ? "Open Full Calculator & Official Price Table"
+                      : "Buka Kalkulator Lengkap & Tabel Harga Resmi"}
+                  </span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>

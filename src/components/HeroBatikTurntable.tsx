@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { RotateCcw, Search } from "lucide-react";
+import { getLocalizedCategory } from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 
 export const TURNTABLE_MOTIFS = [
   {
@@ -100,6 +102,21 @@ const WHEEL_SPRING = {
   mass: 1.05,
 };
 
+const TURNTABLE_SUMMARY_EN: Record<string, string> = {
+  "merak-kenanga":
+    "Kenanga Batik's signature motif pairing vibrant peacocks over a maroon geometric ground.",
+  "sekar-jagad":
+    "Hand-drawn dark-ground batik tulis celebrating global beauty through delicate floral isen-isen.",
+  "kawung-emas-bantul":
+    "Classic kawung geometry made with copper and handmade paper stamps in warm turmeric gold.",
+  parang:
+    "Bold diagonal parang rhythms in maroon, indigo blue, and soga brown symbolizing perseverance.",
+  "daun-kenanga-hijau":
+    "Deep kenanga-leaf green accented with scalloped white-gold tumpal borders.",
+  "ceplok-marun-keraton":
+    "Symmetrical ceplok medallions with ivory-gold accents over formal keraton maroon.",
+};
+
 function TurntableBaseDisc() {
   return (
     <svg
@@ -176,6 +193,8 @@ export default function HeroBatikTurntable({
   onOpenZoom,
 }: HeroBatikTurntableProps) {
   const prefersReduced = useReducedMotion();
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const [isActiveHovered, setIsActiveHovered] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef(false);
@@ -366,7 +385,7 @@ export default function HeroBatikTurntable({
 
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4a1812] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#fbf7f0]">
-                  <span>Batik {activeMotif.technique}</span>
+                  <span>{getLocalizedCategory(activeMotif.technique, lang)}</span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5f4a3e]">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
@@ -382,7 +401,9 @@ export default function HeroBatikTurntable({
               </h3>
 
               <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#5f4a3e]">
-                {activeMotif.summary}
+                {isEn
+                  ? TURNTABLE_SUMMARY_EN[activeMotif.slug] ?? activeMotif.summary
+                  : activeMotif.summary}
               </p>
 
               <div className="mt-3 rounded-xl border border-[#e5d6be] bg-[#faf3e8] px-3 py-2">
@@ -391,17 +412,19 @@ export default function HeroBatikTurntable({
                     {activeMotif.fullPrice}
                   </span>
                   <span className="text-[11px] font-medium text-[#6b5548]">
-                    / lembar
+                    {dict.hero.perSheet}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] font-medium text-[#5f4a3e]">
-                  Ukuran: 2 m &middot; 2,25 m &middot; 2,5 m &amp; Custom
+                  {isEn
+                    ? "Lengths: 2 m · 2.25 m · 2.5 m & Custom"
+                    : "Ukuran: 2 m · 2,25 m · 2,5 m & Custom"}
                 </p>
               </div>
 
               <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#7a0400]">
                 <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Klik motif untuk Inspeksi Zoom 2,5&times;</span>
+                <span>{dict.hero.clickInspect}</span>
               </p>
             </motion.aside>
           )}
@@ -418,7 +441,7 @@ export default function HeroBatikTurntable({
               {activeMotif.name}
             </p>
             <p className="whitespace-nowrap text-[11px] font-medium text-[var(--text-muted)]">
-              {activeMotif.technique} &bull; {activeMotif.priceLabel}{" "}
+              {getLocalizedCategory(activeMotif.technique, lang)} &bull; {activeMotif.priceLabel}{" "}
               <span className="ml-1 font-semibold tabular-nums text-[var(--text-primary)]">
                 {activeIndex + 1}/{TOTAL_MOTIFS}
               </span>
@@ -428,11 +451,11 @@ export default function HeroBatikTurntable({
           <button
             type="button"
             onClick={() => onStepChange((prev) => prev + 1)}
-            aria-label="Putar ke motif berikutnya"
+            aria-label={isEn ? "Rotate to next motif" : "Putar ke motif berikutnya"}
             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--bg-nav)] px-3 py-1.5 text-[11px] font-semibold text-[#fffbf4] transition-transform hover:brightness-110 active:scale-95"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>Putar</span>
+            <span>{dict.hero.rotateBtn}</span>
           </button>
         </div>
       </div>
@@ -532,7 +555,7 @@ export default function HeroBatikTurntable({
             {activeMotif.name}
           </p>
           <p className="whitespace-nowrap text-[11px] font-medium text-[var(--text-muted)]">
-            {activeMotif.technique} &bull; {activeMotif.priceLabel}{" "}
+            {getLocalizedCategory(activeMotif.technique, lang)} &bull; {activeMotif.priceLabel}{" "}
             <span className="ml-1 font-bold tabular-nums text-[var(--brand-primary)]">
               {activeIndex + 1}/{TOTAL_MOTIFS}
             </span>
@@ -543,7 +566,7 @@ export default function HeroBatikTurntable({
           <button
             type="button"
             onClick={() => onOpenZoom?.(activeMotif.slug)}
-            aria-label={`Inspeksi zoom motif ${activeMotif.name}`}
+            aria-label={`${dict.hero.clickInspect}: ${activeMotif.name}`}
             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)]/20 bg-[var(--bg-canvas)] text-[var(--brand-primary)] transition-colors hover:bg-[var(--bg-elevated)] active:scale-95"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -552,11 +575,11 @@ export default function HeroBatikTurntable({
           <button
             type="button"
             onClick={() => onStepChange((prev) => prev + 1)}
-            aria-label="Putar ke motif berikutnya"
+            aria-label={isEn ? "Rotate to next motif" : "Putar ke motif berikutnya"}
             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--bg-nav)] px-3 py-1.5 text-[11px] font-bold text-[#fffbf4] active:scale-95"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>Putar</span>
+            <span>{dict.hero.rotateBtn}</span>
           </button>
         </div>
       </div>

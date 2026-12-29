@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "./LanguageProvider";
 
 interface RibbonItem {
-  label: string;
+  labelIdx: number;
   href: string;
   swatch?: string;
   italic?: boolean;
@@ -9,48 +12,39 @@ interface RibbonItem {
 
 const RIBBON_ITEMS: readonly RibbonItem[] = [
   {
-    label: "Batik Tulis",
+    labelIdx: 0,
     href: "/koleksi?kategori=Tulis",
     swatch: "/images/produk/sekar-jagad.jpg",
     italic: true,
   },
+  { labelIdx: 1, href: "/jejak" },
   {
-    label: "Bakulan Wetan · Bantul",
-    href: "/jejak",
-  },
-  {
-    label: "Batik Cap",
+    labelIdx: 2,
     href: "/koleksi?kategori=Cap",
     swatch: "/images/produk/kawung-emas-bantul.jpg",
     italic: true,
   },
+  { labelIdx: 3, href: "/jejak" },
   {
-    label: "NIB & HKI Resmi",
-    href: "/jejak",
-  },
-  {
-    label: "Batik Kombinasi",
+    labelIdx: 4,
     href: "/koleksi?kategori=Kombinasi",
     swatch: "/images/produk/merak-kenanga.jpg",
     italic: true,
   },
+  { labelIdx: 5, href: "/custom" },
   {
-    label: "Gambar Motif Custom Langsung",
-    href: "/custom",
-  },
-  {
-    label: "Pameran Undagi 2026",
+    labelIdx: 6,
     href: "/pameran-3d",
     swatch: "/images/produk/parang-klasik.jpg",
     italic: true,
   },
   {
-    label: "26 Motif Asli Pengrajin",
+    labelIdx: 7,
     href: "/koleksi",
     swatch: "/images/produk/daun-kenanga-hijau.jpg",
   },
   {
-    label: "PISN 2026 × ISI Yogyakarta",
+    labelIdx: 8,
     href: "/pengrajin#sejarah-pisn",
     swatch: "/images/produk/ceplok-marun-keraton.jpg",
     italic: true,
@@ -106,53 +100,60 @@ function TumpalTopEdge() {
 function RibbonSequence({
   suffix,
   interactive,
+  labels,
 }: {
   suffix: string;
   interactive: boolean;
+  labels: readonly string[];
 }) {
   return (
     <div className="flex shrink-0 items-center gap-6 pr-6 sm:gap-8 sm:pr-8">
-      {RIBBON_ITEMS.map((item) => (
-        <div
-          key={`${item.label}-${suffix}`}
-          className="flex items-center gap-6 sm:gap-8"
-        >
-          <Link
-            href={item.href}
-            tabIndex={interactive ? undefined : -1}
-            className="group inline-flex items-center gap-2.5 whitespace-nowrap text-[var(--text-on-dark)] transition-colors hover:text-[#f3cfa0] focus:outline-none focus-visible:underline"
+      {RIBBON_ITEMS.map((item) => {
+        const label = labels[item.labelIdx] ?? "";
+        return (
+          <div
+            key={`${item.labelIdx}-${suffix}`}
+            className="flex items-center gap-6 sm:gap-8"
           >
-            {item.swatch && (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={item.swatch}
-                alt=""
-                loading="lazy"
-                className="h-[22px] w-[22px] shrink-0 rounded-full object-cover ring-1 ring-[#d4a563]/70 transition-transform duration-200 group-hover:scale-110"
-              />
-            )}
-            <span
-              className={
-                item.italic
-                  ? "font-serif text-[16px] font-semibold italic tracking-[0.02em] text-[#fffbf4] transition-colors group-hover:text-[#f3cfa0] sm:text-[17px]"
-                  : "text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-on-dark)]/90 transition-colors group-hover:text-[#f3cfa0] sm:text-xs"
-              }
+            <Link
+              href={item.href}
+              tabIndex={interactive ? undefined : -1}
+              className="group inline-flex items-center gap-2.5 whitespace-nowrap text-[var(--text-on-dark)] transition-colors hover:text-[#f3cfa0] focus:outline-none focus-visible:underline"
             >
-              {item.label}
-            </span>
-          </Link>
-          <JavaneseDiamond />
-        </div>
-      ))}
+              {item.swatch && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={item.swatch}
+                  alt=""
+                  loading="lazy"
+                  className="h-[22px] w-[22px] shrink-0 rounded-full object-cover ring-1 ring-[#d4a563]/70 transition-transform duration-200 group-hover:scale-110"
+                />
+              )}
+              <span
+                className={
+                  item.italic
+                    ? "font-serif text-[16px] font-semibold italic tracking-[0.02em] text-[#fffbf4] transition-colors group-hover:text-[#f3cfa0] sm:text-[17px]"
+                    : "text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-on-dark)]/90 transition-colors group-hover:text-[#f3cfa0] sm:text-xs"
+                }
+              >
+                {label}
+              </span>
+            </Link>
+            <JavaneseDiamond />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 export default function TrustBadges() {
+  const { dict } = useLanguage();
+
   return (
     <div
       role="region"
-      aria-label="Keunggulan, motif unggulan, dan legalitas Kenanga Batik"
+      aria-label={dict.trustBadges.ariaLabel}
       className="relative w-full overflow-hidden text-[var(--text-on-dark)]"
     >
       {/* Zigzag Tumpal Top Edge (seamless transition from Hero canvas) */}
@@ -170,14 +171,14 @@ export default function TrustBadges() {
         />
         <div className="animate-marquee">
           <div className="flex shrink-0 items-center">
-            <RibbonSequence suffix="a1" interactive />
-            <RibbonSequence suffix="a2" interactive={false} />
-            <RibbonSequence suffix="a3" interactive={false} />
+            <RibbonSequence suffix="a1" interactive labels={dict.trustBadges.items} />
+            <RibbonSequence suffix="a2" interactive={false} labels={dict.trustBadges.items} />
+            <RibbonSequence suffix="a3" interactive={false} labels={dict.trustBadges.items} />
           </div>
           <div aria-hidden="true" className="flex shrink-0 items-center">
-            <RibbonSequence suffix="b1" interactive={false} />
-            <RibbonSequence suffix="b2" interactive={false} />
-            <RibbonSequence suffix="b3" interactive={false} />
+            <RibbonSequence suffix="b1" interactive={false} labels={dict.trustBadges.items} />
+            <RibbonSequence suffix="b2" interactive={false} labels={dict.trustBadges.items} />
+            <RibbonSequence suffix="b3" interactive={false} labels={dict.trustBadges.items} />
           </div>
         </div>
       </div>

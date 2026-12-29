@@ -20,14 +20,16 @@ import {
   ZoomIn,
 } from "lucide-react";
 import {
-  FABRIC_LENGTH_OPTIONS,
   formatRupiah,
+  getLengthOptions,
+  getPriceDisclaimer,
   OFFICIAL_PRICE_MATRIX,
-  PRICE_DISCLAIMER,
   type FabricLength,
 } from "@/lib/pricing";
 import type { CatalogProduct } from "@/lib/types";
 import { buildCalculatorOrderUrl } from "@/lib/whatsapp";
+import { getLocalizedCategory, getLocalizedProduct } from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 import ScrollReveal from "./ScrollReveal";
 
 const GawanganScene3D = dynamic(() => import("./GawanganScene3D"), {
@@ -139,12 +141,18 @@ function InspectPanelContent({
     ? null
     : OFFICIAL_PRICE_MATRIX[inspectLength][product.category];
 
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
+  const lengthOptions = getLengthOptions(lang);
+  const localizedActive = getLocalizedProduct(product, lang);
+
   const waUrl = buildCalculatorOrderUrl({
     length: isCustom ? "2m" : inspectLength,
     technique: product.category,
     quantity: 1,
     motifName: product.name,
     customMeters: isCustom ? validCustomMeters : undefined,
+    lang,
   });
 
   return (
@@ -153,20 +161,23 @@ function InspectPanelContent({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#7a0400]">
-            Diangkat dari Gawangan &bull; {product.stockStatus}
+            {isEn ? "Lifted from Gawangan" : "Diangkat dari Gawangan"} &bull;{" "}
+            {isEn && product.stockStatus === "Custom Ukuran"
+              ? "Custom Length"
+              : product.stockStatus}
           </p>
           <h3 className="mt-0.5 font-serif text-xl font-bold leading-tight text-[#221410] sm:text-2xl">
             {product.name}
           </h3>
           <p className="mt-0.5 text-[11px] font-semibold text-[#6b5548]">
-            Batik {product.category}
+            {getLocalizedCategory(product.category, lang)}
           </p>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Kembali ke Gawangan"
+          aria-label={isEn ? "Back to Gawangan" : "Kembali ke Gawangan"}
           className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#2a1812]/16 bg-[#faf3e8] text-[#221410] transition-colors hover:border-[#7a0400]/50 hover:text-[#7a0400]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -187,7 +198,7 @@ function InspectPanelContent({
               : "text-[#5f4a3e] hover:text-[#221410]"
           }`}
         >
-          Depan
+          {isEn ? "Front" : "Depan"}
         </button>
         <button
           type="button"
@@ -202,7 +213,7 @@ function InspectPanelContent({
           }`}
         >
           <RotateCw className="h-3 w-3" aria-hidden="true" />
-          <span>Belakang</span>
+          <span>{isEn ? "Back" : "Belakang"}</span>
         </button>
         {lookbookUrl && (
           <button
@@ -215,7 +226,7 @@ function InspectPanelContent({
             }`}
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
-            <span>Model</span>
+            <span>{isEn ? "Model" : "Model"}</span>
           </button>
         )}
       </div>
@@ -225,28 +236,28 @@ function InspectPanelContent({
         <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-[#2a1812]/14 bg-[#f3e9d8] sm:h-48">
           <Image
             src={lookbookUrl}
-            alt={`Ilustrasi pemakaian ${product.name}`}
+            alt={isEn ? `Styling preview for ${product.name}` : `Ilustrasi pemakaian ${product.name}`}
             fill
             sizes="340px"
             className="object-cover object-top"
           />
           <span className="absolute bottom-2 left-2 rounded-full bg-[#221410]/85 px-2.5 py-0.5 text-[10px] font-bold text-[#fffbf4] backdrop-blur-sm">
-            Ilustrasi Pemakaian
+            {isEn ? "Styling Preview" : "Ilustrasi Pemakaian"}
           </span>
         </div>
       ) : (
         <p className="line-clamp-2 text-xs leading-relaxed text-[#5f4a3e]">
-          {product.description}
+          {localizedActive.description}
         </p>
       )}
 
       {/* Fabric Length Selector */}
       <div>
         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7b6355]">
-          Pilih Panjang Kain
+          {isEn ? "Select Fabric Length" : "Pilih Panjang Kain"}
         </p>
         <div className="grid grid-cols-4 gap-1.5">
-          {FABRIC_LENGTH_OPTIONS.map((opt) => {
+          {lengthOptions.map((opt) => {
             const active = inspectLength === opt.value;
             return (
               <button
@@ -282,7 +293,7 @@ function InspectPanelContent({
               htmlFor={`gawangan-custom-m-${compact ? "m" : "d"}`}
               className="text-[11px] font-semibold text-[#5f4a3e]"
             >
-              Panjang (m)
+              {isEn ? "Length (m)" : "Panjang (m)"}
             </label>
             <input
               id={`gawangan-custom-m-${compact ? "m" : "d"}`}
@@ -303,15 +314,23 @@ function InspectPanelContent({
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[11px] font-semibold text-[#6b5548]">
             {isCustom
-              ? "Estimasi Harga"
-              : `Harga Resmi (${inspectLength.replace(".", ",").replace("m", " m")})`}
+              ? isEn
+                ? "Price Estimate"
+                : "Estimasi Harga"
+              : isEn
+                ? `Official Price (${inspectLength.replace("m", " m")})`
+                : `Harga Resmi (${inspectLength.replace(".", ",").replace("m", " m")})`}
           </span>
           <span className="font-display text-lg font-black text-[#7a0400]">
-            {livePrice !== null ? formatRupiah(livePrice) : "Konfirmasi via WhatsApp"}
+            {livePrice !== null
+              ? formatRupiah(livePrice)
+              : isEn
+                ? "Confirm via WhatsApp"
+                : "Konfirmasi via WhatsApp"}
           </span>
         </div>
         <p className="mt-1 text-[10px] leading-snug text-[#7b6355]">
-          {PRICE_DISCLAIMER}
+          {getPriceDisclaimer(lang)}
         </p>
       </div>
 
@@ -324,7 +343,7 @@ function InspectPanelContent({
           className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#7a0400] px-4 py-2.5 text-xs font-bold text-[#fffbf4] shadow-sm transition-all hover:brightness-110 active:scale-[0.99]"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          <span>Pesan via WhatsApp</span>
+          <span>{dict.gawangan.orderWa}</span>
         </a>
 
         <div className="grid grid-cols-2 gap-2">
@@ -334,7 +353,7 @@ function InspectPanelContent({
             className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#2a1812]/20 bg-[#fffbf4] px-3 py-2 text-[11px] font-bold text-[#221410] transition-colors hover:border-[#7a0400]/50 hover:text-[#7a0400]"
           >
             <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Zoom 2,5&times;</span>
+            <span>{dict.gawangan.zoomBtn}</span>
           </button>
 
           <button
@@ -343,7 +362,7 @@ function InspectPanelContent({
             className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#2a1812]/20 bg-[#faf3e8] px-3 py-2 text-[11px] font-bold text-[#5f4a3e] transition-colors hover:border-[#2a1812]/40 hover:text-[#221410]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Kembali</span>
+            <span>{dict.gawangan.backBtn}</span>
           </button>
         </div>
       </div>
@@ -389,6 +408,8 @@ export default function GawanganBatikShowcase({
   products,
   onInspectProduct,
 }: GawanganBatikShowcaseProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const mode2dClothRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -524,30 +545,29 @@ export default function GawanganBatikShowcase({
         <ScrollReveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Gawangan Batik 3D &bull; 8 Kain Asli Dijereng
+              {dict.gawangan.eyebrow}
             </p>
             <h2
               id="gawangan-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-[1.12] text-[var(--text-primary)] sm:text-4xl lg:text-[2.85rem]"
             >
-              Di Atas{" "}
+              {dict.gawangan.titleLead}{" "}
               <em className="font-serif italic font-semibold text-[var(--brand-primary)]">
-                Gawangan.
+                {dict.gawangan.titleItalic}
               </em>
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-3.5 lg:max-w-md lg:items-end lg:text-right">
             <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-              Geser kain di sepanjang palang jati berukir, lalu klik atau ketuk
-              salah satu kain untuk mengangkatnya dari gawangan.
+              {dict.gawangan.desc}
             </p>
 
             {/* 3D / 2D Mode Toggle */}
             <div
               className="inline-flex items-center rounded-full border border-[var(--border-strong)]/18 bg-[var(--bg-canvas)] p-1 shadow-sm"
               role="group"
-              aria-label="Pilih mode tampilan Gawangan Batik"
+              aria-label={isEn ? "Select Gawangan display mode" : "Pilih mode tampilan Gawangan Batik"}
             >
               <button
                 type="button"
@@ -563,7 +583,7 @@ export default function GawanganBatikShowcase({
                 }`}
               >
                 <Box className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Mode 3D</span>
+                <span>{dict.gawangan.mode3d}</span>
               </button>
 
               <button
@@ -577,7 +597,7 @@ export default function GawanganBatikShowcase({
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Mode 2D</span>
+                <span>{dict.gawangan.mode2d}</span>
               </button>
             </div>
           </div>
@@ -599,7 +619,7 @@ export default function GawanganBatikShowcase({
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-[#6b5548]">
-                Memuat Gawangan Batik 3D...
+                {isEn ? "Loading 3D Batik Gawangan..." : "Memuat Gawangan Batik 3D..."}
               </div>
             )
           ) : (
@@ -715,19 +735,27 @@ export default function GawanganBatikShowcase({
             <div className="pointer-events-none absolute bottom-3 left-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-[#2a1812]/12 bg-[#fffbf4]/90 px-3 py-1 text-[11px] font-semibold text-[#5f4a3e] shadow-sm backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-[#7a0400]" />
               <span className="sm:hidden">
-                Geser kiri/kanan &bull; Ketuk kain untuk angkat
+                {isEn
+                  ? "Swipe left/right • Tap cloth to lift"
+                  : "Geser kiri/kanan • Ketuk kain untuk angkat"}
               </span>
               <span className="hidden sm:inline">
                 {show3D
-                  ? "Geser kursor untuk mengayunkan • Klik kain untuk mengangkat"
-                  : "Arahkan kursor atau klik kain untuk mengangkatnya"}
+                  ? isEn
+                    ? "Move cursor to sway • Click cloth to lift"
+                    : "Geser kursor untuk mengayunkan • Klik kain untuk mengangkat"
+                  : isEn
+                    ? "Hover or click a cloth to lift it"
+                    : "Arahkan kursor atau klik kain untuk mengangkatnya"}
               </span>
             </div>
           )}
 
           {webglFailed && (
             <div className="pointer-events-none absolute right-3.5 top-3.5 z-10 rounded-full border border-[#2a1812]/12 bg-[#fffbf4]/92 px-3 py-1 text-[10px] font-semibold text-[#6b5548]">
-              WebGL tidak tersedia — aktif Mode 2D ringan
+              {isEn
+                ? "WebGL unavailable — switched to lightweight 2D Mode"
+                : "WebGL tidak tersedia — aktif Mode 2D ringan"}
             </div>
           )}
         </div>
@@ -856,7 +884,11 @@ export default function GawanganBatikShowcase({
 
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#7b6355]">
-                Batik {activeProduct.category} &bull; {activeProduct.stockStatus}
+                {isEn ? getLocalizedCategory(activeProduct.category, lang) : `Batik ${activeProduct.category}`}{" "}
+                &bull;{" "}
+                {isEn && activeProduct.stockStatus === "Custom Ukuran"
+                  ? "Custom Length"
+                  : activeProduct.stockStatus}
               </p>
               <h3 className="mt-0.5 truncate font-serif text-xl font-bold leading-tight text-[#221410] sm:text-2xl">
                 {activeProduct.name}
@@ -865,7 +897,11 @@ export default function GawanganBatikShowcase({
                 <span className="font-display text-sm font-black text-[#7a0400]">
                   {formatRupiah(activeProduct.price)}
                 </span>
-                <span>/ lembar kain (2 m &ndash; 2,5 m &amp; custom)</span>
+                <span>
+                  {isEn
+                    ? "/ fabric sheet (2 m – 2.5 m & custom)"
+                    : "/ lembar kain (2 m – 2,5 m & custom)"}
+                </span>
               </p>
             </div>
           </div>
@@ -877,7 +913,7 @@ export default function GawanganBatikShowcase({
               className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#221410] px-4 py-2.5 text-xs font-bold text-[#fffbf4] shadow-sm transition-all hover:bg-[#3a241d] active:scale-95"
             >
               <Box className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Angkat Kain</span>
+              <span>{isEn ? "Lift Cloth" : "Angkat Kain"}</span>
             </button>
 
             <button
@@ -886,7 +922,7 @@ export default function GawanganBatikShowcase({
               className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7a0400] px-4 py-2.5 text-xs font-bold text-[#fffbf4] shadow-sm transition-all hover:brightness-110 active:scale-95"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Inspeksi Zoom 2,5&times;</span>
+              <span>{isEn ? "Zoom Inspect 2.5×" : "Inspeksi Zoom 2,5×"}</span>
             </button>
 
             <Link
@@ -894,7 +930,7 @@ export default function GawanganBatikShowcase({
               className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#2a1812]/22 bg-[#fffbf4] px-4 py-2.5 text-xs font-bold text-[#221410] transition-colors hover:border-[#7a0400]/55 hover:text-[#7a0400]"
             >
               <Ruler className="h-3.5 w-3.5 text-[#7a0400]" aria-hidden="true" />
-              <span>Hitung Kain Custom</span>
+              <span>{isEn ? "Custom Fabric Quote" : "Hitung Kain Custom"}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

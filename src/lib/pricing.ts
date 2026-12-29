@@ -44,6 +44,42 @@ export const OFFICIAL_PRICE_MATRIX: Record<
 export const PRICE_DISCLAIMER =
   "Harga sewaktu-waktu bisa berubah tergantung desain dan perbandingan antara cap dan tulis.";
 
+export const PRICE_DISCLAIMER_EN =
+  "Prices may change depending on motif complexity and the ratio of cap (stamp) to tulis (hand-drawn) work.";
+
+export function getPriceDisclaimer(lang: "id" | "en" = "id"): string {
+  return lang === "en" ? PRICE_DISCLAIMER_EN : PRICE_DISCLAIMER;
+}
+
+export function getLengthOptions(lang: "id" | "en" = "id"): Array<{
+  value: FabricLength;
+  label: string;
+  meters: number;
+}> {
+  if (lang === "en") {
+    return [
+      { value: "2m", label: "2 m", meters: 2 },
+      { value: "2.25m", label: "2.25 m", meters: 2.25 },
+      { value: "2.5m", label: "2.5 m", meters: 2.5 },
+    ];
+  }
+  return FABRIC_LENGTH_OPTIONS;
+}
+
+export function getTechniqueOptions(lang: "id" | "en" = "id"): Array<{
+  value: BatikTechnique;
+  label: string;
+}> {
+  if (lang === "en") {
+    return [
+      { value: "Cap", label: "Batik Cap (Stamped)" },
+      { value: "Kombinasi", label: "Combination (Cap & Tulis)" },
+      { value: "Tulis", label: "Batik Tulis (Hand-drawn)" },
+    ];
+  }
+  return BATIK_TECHNIQUE_OPTIONS;
+}
+
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",

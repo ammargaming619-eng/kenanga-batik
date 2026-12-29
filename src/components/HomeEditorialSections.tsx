@@ -18,14 +18,14 @@ import {
   ArrowUpRight,
   Box,
   Calendar,
-  MapPin,
-  Users,
 } from "lucide-react";
 import type { CatalogProduct } from "@/lib/types";
 import BatikScrollRibbon from "./BatikScrollRibbon";
 import GawanganBatikShowcase from "./GawanganBatikShowcase";
 import HomeAccordionShowcase from "./HomeAccordionShowcase";
 import HomeQuickEstimator from "./HomeQuickEstimator";
+import { useLanguage } from "./LanguageProvider";
+import HomeStoryCardDeck from "./HomeStoryCardDeck";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -59,11 +59,18 @@ export default function HomeEditorialSections({
   products,
   onInspectProduct,
 }: HomeEditorialSectionsProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const rootRef = useRef<HTMLDivElement>(null);
   const exhibitSectionRef = useRef<HTMLElement>(null);
   const prefersReduced = Boolean(useReducedMotion());
   const [activeExhibitIdx, setActiveExhibitIdx] = useState(0);
-  const activeExhibit = EXHIBITION_GALLERY[activeExhibitIdx];
+  const localizedExhibition = EXHIBITION_GALLERY.map((item, idx) => ({
+    ...item,
+    label: dict.exhibitionHome.tabs[idx]?.label ?? item.label,
+    caption: dict.exhibitionHome.tabs[idx]?.caption ?? item.caption,
+  }));
+  const activeExhibit = localizedExhibition[activeExhibitIdx] ?? localizedExhibition[0];
 
   // Repeatable 3-layer scroll parallax for Pameran Undagi section
   const { scrollYProgress: exhibitProgress } = useScroll({
@@ -159,189 +166,14 @@ export default function HomeEditorialSections({
 
   return (
     <div ref={rootRef}>
-      {/* Band 2: Cerita Pengrajin & Video Proses Membatik (sebelum Koleksi) */}
-      <section
-        className="bg-[var(--bg-surface)] py-16 sm:py-24"
-        aria-labelledby="cerita-beranda-heading"
-      >
-        <div className="mx-auto max-w-[1540px] px-5 sm:px-8 lg:px-10 xl:px-12">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
-            {/* Left: Portrait Artisan Video + Counter-Parallax Photo */}
-            <div
-              data-reveal
-              className="relative mx-auto w-full max-w-[460px] lg:col-span-5 lg:max-w-none"
-            >
-              <div className="relative aspect-[4/4.8] w-[86%] overflow-hidden rounded-3xl border-[1.5px] border-[var(--border-strong)]/25 bg-[#221410] shadow-[0_26px_60px_-20px_rgba(34,20,16,0.36)]">
-                <video
-                  data-parallax-media
-                  data-parallax-shift="6"
-                  src="/videos/proses-membatik.mp4"
-                  poster="/images/produksi/nyanting-gunungan-bambu.jpg"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  aria-label="Video dokumentasi proses pewarnaan kain batik oleh ibu-ibu pengrajin Bakulan Wetan"
-                  className="h-full w-full object-cover will-change-transform"
-                />
-                <div className="pointer-events-none absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#221410]/80 px-3 py-1 text-[11px] font-semibold text-[#fffbf4] backdrop-blur-sm">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#fffbf4]" />
-                  <span>Dokumentasi Asli Bakulan Wetan</span>
-                </div>
-              </div>
-
-              {/* Floating Secondary Authentic Photo with Counter-Parallax */}
-              <div
-                data-parallax-float
-                data-parallax-dist="26"
-                className="group absolute -bottom-6 right-0 w-[48%] overflow-hidden rounded-2xl border-[3px] border-[#fffbf4] bg-[#221410] shadow-[0_20px_42px_-12px_rgba(34,20,16,0.42)] will-change-transform sm:-bottom-8"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden">
-                  <Image
-                    src="/images/produksi/gotong-royong-bakulan.jpg"
-                    alt="Ibu-ibu pengrajin Kenanga Batik bekerja gotong royong"
-                    fill
-                    sizes="(max-width: 1024px) 42vw, 240px"
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Concise Brand Story */}
-            <div data-reveal className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--brand-accent)]">
-                Tentang Kenanga Batik &bull; Bakulan Wetan, Bantul
-              </p>
-              <h2
-                id="cerita-beranda-heading"
-                className="mt-2 font-serif text-3xl font-bold leading-[1.12] text-[var(--text-primary)] sm:text-4xl lg:text-[3rem]"
-              >
-                Setiap Garis Malam, Lahir dari Tangan Ibu-Ibu Desa
-              </h2>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
-                Berawal awal <strong>2024</strong> dari program penyuluhan seni
-                kriya batik <strong>ISI Yogyakarta</strong> selama 2 bulan (12
-                pertemuan) bersama warga <strong>RT 07 Bakulan Wetan</strong>{" "}
-                yang dibimbing <strong>Dr. Arif Suharson, M.Sn</strong>.
-                Semangat ibu-ibu desa melahirkan <strong>Kenanga Batik</strong>{" "}
-                yang menjual kain per ukuran panjang (2 m, 2,25 m, 2,5 m &amp;
-                custom).
-              </p>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-                Pada <strong>Mei&ndash;November 2026</strong>, program berlanjut
-                melalui pendanaan{" "}
-                <strong>PISN (Program Inovasi Seni Nusantara)</strong>{" "}
-                Kemdiktisaintek bersama tim dosen{" "}
-                <strong>Dr. Sugeng Wardoyo, M.Sn</strong>,{" "}
-                <strong>Dr. Arif Suharson, M.Sn</strong>, dan{" "}
-                <strong>Riza Septriani Dewi, M.Des</strong> &mdash; resmi
-                terdaftar <strong>NIB</strong> &amp; <strong>HKI</strong>.
-              </p>
-
-              {/* 3 Compact Editorial Stats */}
-              <div className="mt-7 grid max-w-xl grid-cols-3 gap-4 border-y border-[var(--border-subtle)] py-5">
-                <div>
-                  <p className="font-display text-2xl font-black text-[var(--brand-primary)] sm:text-3xl">
-                    2024
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                    Awal ISI Yogyakarta
-                  </p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-black text-[var(--brand-primary)] sm:text-3xl">
-                    12&times;
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                    Pertemuan Awal
-                  </p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-black text-[var(--brand-primary)] sm:text-3xl">
-                    2026
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                    Didanai PISN
-                  </p>
-                </div>
-              </div>
-
-              {/* Compact PISN 2026 Institutional Credibility Banner */}
-              <div className="group mt-6 max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-strong)]/45 hover:shadow-md">
-                <div className="flex flex-col sm:flex-row sm:items-center">
-                  <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden bg-[#1e2d3d] sm:w-52">
-                    <Image
-                      src="/images/produksi/pisn-2026-banner.jpg"
-                      alt="Spanduk Program Inovasi Seni Nusantara (PISN) 2026 UMKM Kenanga Batik"
-                      fill
-                      sizes="(max-width: 640px) 92vw, 210px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--brand-accent)]">
-                      Kemdiktisaintek &bull; ISI Yogyakarta &bull; Kab. Bantul
-                    </p>
-                    <p className="mt-1 text-xs font-bold leading-snug text-[var(--text-primary)]">
-                      Program Inovasi Seni Nusantara (PISN) 2026
-                    </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                      Optimalisasi teknologi tepat guna batik cap (tembaga &amp;
-                      cap kertas buatan sendiri), tie-dye, dan inovasi desain
-                      modern (Mei&ndash;November 2026).
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Minimal Owner Attribution Strip */}
-              <div className="mt-5 flex items-center gap-3">
-                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)]/30 bg-[#e6dac8] shadow-sm">
-                  <Image
-                    src="/images/produksi/pemilik-kenanga-batik.jpg"
-                    alt="Sigit Prasetyo Wibowo"
-                    fill
-                    sizes="44px"
-                    className="object-cover object-top"
-                  />
-                </div>
-                <div className="leading-tight">
-                  <p className="text-xs font-bold text-[var(--text-primary)]">
-                    Sigit Prasetyo Wibowo
-                  </p>
-                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                    Pemilik UMKM Kenanga Batik &bull; RT 07 Bakulan Wetan
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/pengrajin"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--bg-nav)] px-5 py-2.5 text-sm font-bold text-[#fffbf4] transition-colors hover:bg-[#7a0400]"
-                >
-                  <Users className="h-4 w-4 text-[#fffbf4]" aria-hidden="true" />
-                  <span>Baca Kisah Pengrajin</span>
-                </Link>
-                <Link
-                  href="/jejak"
-                  className="inline-flex items-center gap-2 rounded-lg border-[1.5px] border-[var(--border-strong)] bg-transparent px-5 py-2.5 text-sm font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
-                >
-                  <MapPin className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
-                  <span>Telusuri Jejak Lokasi</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Band 2: Interactive Stacked-to-Fanned 5-Card Story Deck (Video-Inspired) */}
+      <HomeStoryCardDeck />
 
       {/* Kinetic Chevron Scroll Transition #1 (< < < moving LEFT on scroll) */}
       <BatikScrollRibbon
         direction="left"
         batikImage="/images/produk/sekar-jagad.jpg"
-        ariaLabel="Transisi batik menuju koleksi pilihan"
+        ariaLabel={dict.exhibitionHome.ribbonLeft}
         className="bg-gradient-to-b from-[var(--bg-surface)] to-[var(--bg-elevated)]"
       />
 
@@ -361,7 +193,7 @@ export default function HomeEditorialSections({
       <BatikScrollRibbon
         direction="right"
         batikImage="/images/produk/parang-klasik.jpg"
-        ariaLabel="Transisi batik menuju Pameran Undagi"
+        ariaLabel={dict.exhibitionHome.ribbonRight}
         className="bg-[var(--bg-surface)]"
       />
 
@@ -400,11 +232,11 @@ export default function HomeEditorialSections({
                 aria-hidden="true"
                 className="h-[1.5px] w-6 bg-[#d4a563]"
               />
-              <span>Arsip Pameran Fisik &rarr; Ruang 3D</span>
+              <span>{isEn ? "Physical Exhibition Archive → 3D Space" : "Arsip Pameran Fisik → Ruang 3D"}</span>
             </p>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#dfd2c0]/75">
               <Calendar className="h-3.5 w-3.5 text-[#d4a563]" aria-hidden="true" />
-              <span>25&ndash;30 November 2026 &bull; Yogyakarta</span>
+              <span>{dict.exhibitionHome.dateBadge}</span>
             </p>
           </div>
 
@@ -415,27 +247,28 @@ export default function HomeEditorialSections({
               className="will-change-transform lg:col-span-5"
             >
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#d4a563]/85">
-                Pameran Undagi 2026
+                {dict.exhibitionHome.eyebrow}
               </p>
               <h2
                 id="pameran-teaser-heading"
                 className="mt-2.5 font-serif text-3xl font-bold leading-[1.1] tracking-tight text-[#fffbf4] sm:text-4xl lg:text-[3.15rem]"
               >
-                Kunjungi Booth Kami dalam{" "}
-                <span className="italic text-[#e2ba7c]">Ruang 3D Virtual</span>
+                {dict.exhibitionHome.titleLead}{" "}
+                <span className="italic text-[#e2ba7c]">
+                  {dict.exhibitionHome.titleItalic}
+                </span>
               </h2>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-[#f4eadb]/80 sm:text-[15px]">
-                Jelajahi replika 3D booth asli Kenanga Batik dan inspeksi detail
-                kain langsung dari layar Anda.
+                {dict.exhibitionHome.desc}
               </p>
 
               {/* Single Minimal Meta Line */}
               <p className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-[#d4a563]/18 pt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d4a563]/90">
-                <span>360&deg; Interaktif</span>
+                <span>{isEn ? "360° Interactive" : "360° Interaktif"}</span>
                 <span aria-hidden="true" className="text-[#d4a563]/45">&bull;</span>
-                <span>Zoom 2,5&times;</span>
+                <span>{isEn ? "Zoom 2.5×" : "Zoom 2,5×"}</span>
                 <span aria-hidden="true" className="text-[#d4a563]/45">&bull;</span>
-                <span>Mode 2D</span>
+                <span>{isEn ? "2D Mode" : "Mode 2D"}</span>
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -444,7 +277,7 @@ export default function HomeEditorialSections({
                   className="group inline-flex items-center gap-2 rounded-xl bg-[#d4a563] px-5 py-3 text-sm font-bold text-[#1c100c] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] transition-colors hover:bg-[#e3bc7d]"
                 >
                   <Box className="h-4 w-4 text-[#1c100c]" aria-hidden="true" />
-                  <span>Masuk Pameran 3D Virtual</span>
+                  <span>{dict.exhibitionHome.ctaEnter}</span>
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                     aria-hidden="true"
@@ -454,7 +287,7 @@ export default function HomeEditorialSections({
                   href="/pengrajin#galeri-dokumentasi"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4a563]/35 px-4 py-3 text-sm font-semibold text-[#f4eadb] transition-colors hover:border-[#d4a563] hover:text-[#fffbf4]"
                 >
-                  <span>Arsip Foto</span>
+                  <span>{dict.exhibitionHome.ctaGallery}</span>
                 </Link>
               </div>
             </motion.div>
@@ -511,7 +344,7 @@ export default function HomeEditorialSections({
                     href="/pameran-3d"
                     className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#d4a563] transition-colors hover:text-[#f3cfa0]"
                   >
-                    <span>Buka Ruang 3D</span>
+                    <span>{isEn ? "Open 3D Space" : "Buka Ruang 3D"}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -521,9 +354,9 @@ export default function HomeEditorialSections({
                   style={prefersReduced ? undefined : { y: thumbsParallaxY }}
                   className="mt-3 grid grid-cols-3 gap-2 will-change-transform sm:gap-2.5"
                   role="group"
-                  aria-label="Pilih dokumentasi Pameran Undagi"
+                  aria-label={isEn ? "Choose Pameran Undagi documentation" : "Pilih dokumentasi Pameran Undagi"}
                 >
-                  {EXHIBITION_GALLERY.map((item, idx) => {
+                  {localizedExhibition.map((item, idx) => {
                     const isActive = idx === activeExhibitIdx;
                     return (
                       <button

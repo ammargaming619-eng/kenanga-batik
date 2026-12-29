@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import type { BatikTechnique } from "@/lib/pricing";
+import { useLanguage } from "./LanguageProvider";
 import SiteShell from "./SiteShell";
 import BatikCustomStudio, {
   type CustomDesignState,
@@ -37,12 +38,15 @@ function CustomContent() {
 }
 
 export default function CustomPageClient() {
+  const { isEn } = useLanguage();
   return (
     <SiteShell>
       <Suspense
         fallback={
           <div className="mx-auto max-w-7xl px-4 py-20 text-center text-sm text-[var(--text-muted)]">
-            Memuat Studio Motif &amp; Kalkulator Kain Custom&hellip;
+            {isEn
+              ? "Loading Custom Motif Studio & Fabric Calculator…"
+              : "Memuat Studio Motif & Kalkulator Kain Custom…"}
           </div>
         }
       >

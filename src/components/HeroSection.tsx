@@ -12,6 +12,7 @@ import HeroBatikTurntable, {
   TURNTABLE_MOTIFS,
 } from "./HeroBatikTurntable";
 import { computeCoverLoupeStyle } from "@/lib/loupe";
+import { useLanguage } from "./LanguageProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,6 +24,7 @@ interface HeroSectionProps {
 }
 
 export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
+  const { lang, dict } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const wheelLayerRef = useRef<HTMLDivElement>(null);
   const previewBoxRef = useRef<HTMLDivElement>(null);
@@ -161,18 +163,17 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
             </h1>
 
             <p className="mt-2.5 font-serif text-sm font-semibold tracking-[0.1em] text-[var(--text-primary)]/90 sm:text-xl lg:mt-3 lg:tracking-[0.06em] xl:text-[1.55rem]">
-              WARISAN TULIS &amp; CAP &bull; BAKULAN WETAN
+              {dict.hero.subtitle.toUpperCase()}
             </p>
 
             <p className="mx-auto mt-2 max-w-[340px] text-[13px] leading-relaxed text-[var(--text-muted)] sm:max-w-[520px] sm:text-sm lg:mx-0 lg:mt-2.5">
-              Karya tulis dan cap ibu-ibu pengrajin Bakulan Wetan sejak 2024
-              &mdash;{" "}
+              {dict.hero.desc}{" "}
               <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]/85">
                 <Check
                   className="h-3.5 w-3.5 text-[var(--brand-primary)]"
                   aria-hidden="true"
                 />
-                resmi terdaftar NIB &amp; HKI.
+                {dict.hero.descLegal}
               </span>
             </p>
           </div>
@@ -183,7 +184,7 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
               href="/koleksi"
               className="group inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--brand-primary)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-on-dark)] shadow-[0_3px_0_rgba(42,24,18,0.28)] transition-all hover:brightness-110 active:translate-y-0.5 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <span>Jelajahi 26 Motif</span>
+              <span>{dict.hero.ctaKoleksi}</span>
               <ArrowRight
                 className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1 sm:h-4 sm:w-4"
                 aria-hidden="true"
@@ -194,8 +195,8 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
               href="/custom"
               className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-primary)] shadow-[0_2px_0_rgba(42,24,18,0.14)] transition-colors hover:bg-[var(--bg-elevated)] sm:px-5 sm:text-sm"
             >
-              <span className="sm:hidden">Hitung Custom</span>
-              <span className="hidden sm:inline">Hitung Kain Custom</span>
+              <span className="sm:hidden">{lang === "en" ? "Custom Quote" : "Hitung Custom"}</span>
+              <span className="hidden sm:inline">{dict.hero.ctaCustom}</span>
             </Link>
           </div>
 
@@ -216,11 +217,11 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
             <div className="flex min-w-0 flex-col rounded-xl border border-[#8e7d6b]/70 bg-[#fffbf4] p-2.5 shadow-[0_6px_18px_rgba(42,24,18,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_-10px_rgba(42,24,18,0.16)] sm:p-3.5">
               <div className="mb-2 sm:mb-2.5">
                 <h2 className="truncate text-[11px] font-extrabold uppercase tracking-[0.03em] text-[var(--text-primary)] sm:text-sm">
-                  <span className="sm:hidden">Meja Inspeksi</span>
-                  <span className="hidden sm:inline">Meja Inspeksi Motif</span>
+                  <span className="sm:hidden">{lang === "en" ? "Motif Loupe" : "Meja Inspeksi"}</span>
+                  <span className="hidden sm:inline">{dict.hero.loupeLabel}</span>
                 </h2>
                 <p className="truncate text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
-                  2,5&times; &bull; {activeMotif.name}
+                  {lang === "en" ? "2.5×" : "2,5×"} &bull; {activeMotif.name}
                 </p>
               </div>
 
@@ -273,7 +274,7 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
                   className="pointer-events-none absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-[#221410]/75 px-2 py-0.5 text-[10px] font-semibold text-[#fffbf4] backdrop-blur-sm lg:hidden"
                 >
                   <Search className="h-2.5 w-2.5 text-[#fffbf4]" />
-                  <span>Ketuk Zoom</span>
+                  <span>{lang === "en" ? "Tap Zoom" : "Ketuk Zoom"}</span>
                 </span>
 
                 {/* Desktop hover cue (hides cleanly when glass loupe is active) */}
@@ -284,7 +285,7 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
                   }`}
                 >
                   <Search className="h-2.5 w-2.5 text-[#fffbf4]" />
-                  <span>2,5&times; &bull; Arahkan kursor</span>
+                  <span>{dict.hero.loupeHint}</span>
                 </span>
 
                 {/* Refined optical glass loupe (desktop hover only — true 2.5x cover magnification) */}
@@ -329,8 +330,8 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
                   }}
                   className="absolute bottom-2 left-2 z-10 inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-2.5 py-1 text-[11px] font-bold text-[var(--text-primary)] shadow-sm backdrop-blur-sm transition-colors hover:bg-[var(--bg-elevated)] sm:bottom-2.5 sm:left-2.5 sm:gap-1.5 sm:px-3 sm:text-xs"
                 >
-                  <span className="sm:hidden">Zoom 2,5&times;</span>
-                  <span className="hidden sm:inline">Coba Zoom 2,5&times;</span>
+                  <span className="sm:hidden">{lang === "en" ? "Zoom 2.5×" : "Zoom 2,5×"}</span>
+                  <span className="hidden sm:inline">{dict.hero.loupeBtn}</span>
                   <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                 </button>
               </div>
@@ -340,19 +341,18 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
             <div className="group/card flex min-w-0 flex-col rounded-xl border border-[#8e7d6b]/70 bg-[#fffbf4] p-2.5 shadow-[0_6px_18px_rgba(42,24,18,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_-10px_rgba(42,24,18,0.16)] sm:p-3.5">
               <div className="mb-2 sm:mb-2.5">
                 <h2 className="truncate text-[11px] font-extrabold uppercase tracking-[0.03em] text-[var(--text-primary)] sm:text-sm">
-                  <span className="sm:hidden">Pameran 3D</span>
-                  <span className="hidden sm:inline">Pameran 3D Undagi</span>
+                  <span className="sm:hidden">{lang === "en" ? "3D Exhibit" : "Pameran 3D"}</span>
+                  <span className="hidden sm:inline">{dict.hero.exhibitLabel}</span>
                 </h2>
                 <p className="truncate text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
-                  Galeri Virtual &bull; 25&ndash;30 Nov
-                  <span className="hidden sm:inline"> 2026</span>
+                  {dict.hero.exhibitSub}
                 </p>
               </div>
 
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] sm:aspect-[16/10] sm:rounded-xl">
                 <Image
                   src="/images/pameran/booth-utama-undagi.jpg"
-                  alt="Dokumentasi booth utama Kenanga Batik di Pameran Undagi"
+                  alt={dict.hero.exhibitLabel}
                   fill
                   sizes="(max-width: 640px) 46vw, (max-width: 1024px) 44vw, 300px"
                   className="object-cover transition-transform duration-500 ease-out group-hover/card:scale-105"
@@ -362,8 +362,8 @@ export default function HeroSection({ onOpenZoom }: HeroSectionProps) {
                   href="/pameran-3d"
                   className="group absolute bottom-2 left-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-2.5 py-1 text-[11px] font-bold text-[var(--text-primary)] shadow-sm backdrop-blur-sm transition-colors hover:bg-[var(--bg-elevated)] sm:bottom-2.5 sm:left-2.5 sm:gap-1.5 sm:px-3 sm:text-xs"
                 >
-                  <span className="sm:hidden">Ruang 3D</span>
-                  <span className="hidden sm:inline">Masuk Ruang 3D</span>
+                  <span className="sm:hidden">{lang === "en" ? "3D Space" : "Ruang 3D"}</span>
+                  <span className="hidden sm:inline">{dict.hero.exhibitBtn}</span>
                   <ArrowRight
                     className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
                     aria-hidden="true"

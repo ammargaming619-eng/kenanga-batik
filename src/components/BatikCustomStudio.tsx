@@ -24,6 +24,7 @@ import {
   Stamp,
   Undo2,
 } from "lucide-react";
+import { useLanguage } from "./LanguageProvider";
 import ScrollReveal from "./ScrollReveal";
 
 const CANVAS_W = 720;
@@ -62,23 +63,23 @@ export interface CustomDesignState {
 }
 
 const FABRIC_COLORS = [
-  { id: "mori", name: "Mori Krem", hex: "#F8F1E3", isDark: false },
-  { id: "soga", name: "Soga Cokelat", hex: "#7C4B27", isDark: true },
-  { id: "marun", name: "Marun Kenanga", hex: "#6E1412", isDark: true },
-  { id: "indigo", name: "Indigo Malam", hex: "#1E2D3B", isDark: true },
-  { id: "hijau", name: "Hijau Kenanga", hex: "#29432F", isDark: true },
-  { id: "hitam", name: "Hitam Malam", hex: "#1D1A18", isDark: true },
+  { id: "mori", name: "Mori Krem", nameEn: "Cream Mori", hex: "#F8F1E3", isDark: false },
+  { id: "soga", name: "Soga Cokelat", nameEn: "Soga Brown", hex: "#7C4B27", isDark: true },
+  { id: "marun", name: "Marun Kenanga", nameEn: "Kenanga Maroon", hex: "#6E1412", isDark: true },
+  { id: "indigo", name: "Indigo Malam", nameEn: "Night Indigo", hex: "#1E2D3B", isDark: true },
+  { id: "hijau", name: "Hijau Kenanga", nameEn: "Kenanga Green", hex: "#29432F", isDark: true },
+  { id: "hitam", name: "Hitam Malam", nameEn: "Charcoal Black", hex: "#1D1A18", isDark: true },
 ] as const;
 
 const INK_SWATCHES = [
-  { name: "Malam Krem", hex: "#F5E6C4" },
-  { name: "Emas Soga", hex: "#C88A3B" },
-  { name: "Marun Tua", hex: "#7A0400" },
-  { name: "Cokelat Soga", hex: "#5C351B" },
-  { name: "Indigo Biru", hex: "#214668" },
-  { name: "Hijau Daun", hex: "#2E6A44" },
-  { name: "Terakota", hex: "#B8472A" },
-  { name: "Hitam Tinta", hex: "#1C1614" },
+  { name: "Malam Krem", nameEn: "Cream Wax", hex: "#F5E6C4" },
+  { name: "Emas Soga", nameEn: "Soga Gold", hex: "#C88A3B" },
+  { name: "Marun Tua", nameEn: "Deep Maroon", hex: "#7A0400" },
+  { name: "Cokelat Soga", nameEn: "Soga Brown", hex: "#5C351B" },
+  { name: "Indigo Biru", nameEn: "Indigo Blue", hex: "#214668" },
+  { name: "Hijau Daun", nameEn: "Leaf Green", hex: "#2E6A44" },
+  { name: "Terakota", nameEn: "Terracotta", hex: "#B8472A" },
+  { name: "Hitam Tinta", nameEn: "Ink Black", hex: "#1C1614" },
 ] as const;
 
 const STAMPS: readonly { id: StampId; label: string }[] = [
@@ -361,6 +362,8 @@ interface BatikCustomStudioProps {
 export default function BatikCustomStudio({
   onDesignChange,
 }: BatikCustomStudioProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const displayCanvasRef = useRef<HTMLCanvasElement>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const historyRef = useRef<ImageData[]>([]);
@@ -624,7 +627,11 @@ export default function BatikCustomStudio({
     pushHistory();
     redrawDisplay();
     setPreviewTiled(false);
-    showToast("Kain dibersihkan — siap melukis motif baru.");
+    showToast(
+      isEn
+        ? "Canvas cleared — ready to draw a new motif."
+        : "Kain dibersihkan — siap melukis motif baru."
+    );
   }, [pushHistory, redrawDisplay, showToast]);
 
   const getCanvasPoint = (
@@ -736,14 +743,22 @@ export default function BatikCustomStudio({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    showToast(`Desain berhasil diunduh sebagai ${format.toUpperCase()}!`);
+    showToast(
+      isEn
+        ? `Design downloaded as ${format.toUpperCase()}!`
+        : `Desain berhasil diunduh sebagai ${format.toUpperCase()}!`
+    );
   };
 
   const handleCopyImage = async () => {
     try {
       const out = renderExportCanvas(1080, 780);
       if (!out || typeof ClipboardItem === "undefined" || !navigator.clipboard) {
-        showToast("Browser ini tidak mendukung salin gambar — gunakan tombol Unduh PNG.");
+        showToast(
+          isEn
+            ? "This browser does not support copying images — use Download PNG."
+            : "Browser ini tidak mendukung salin gambar — gunakan tombol Unduh PNG."
+        );
         return;
       }
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -755,7 +770,11 @@ export default function BatikCustomStudio({
       ]);
       showToast("Gambar disalin! Di WhatsApp Web tinggal tekan Ctrl+V.");
     } catch {
-      showToast("Gagal menyalin gambar — silakan gunakan tombol Unduh PNG.");
+      showToast(
+        isEn
+          ? "Failed to copy image — please use Download PNG."
+          : "Gagal menyalin gambar — silakan gunakan tombol Unduh PNG."
+      );
     }
   };
 
@@ -794,19 +813,17 @@ export default function BatikCustomStudio({
           <div>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9a6523]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Studio Kreatif Interaktif &bull; Tanpa Login</span>
+              <span>{dict.custom.eyebrow}</span>
             </p>
             <h1
               id="studio-motif-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-[2.75rem]"
             >
-              Gambar Motif Batik Custom Anda
+              {dict.custom.title}
             </h1>
           </div>
           <p className="max-w-md border-l-2 border-[#c88a3b] pl-4 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
-            Pilih warna kain mori polos, cap motif khas atau gores canting
-            sendiri, lalu <strong>unduh PNG/JPG &amp; kirim ke WhatsApp</strong>{" "}
-            pengrajin Bakulan Wetan.
+            {dict.custom.desc}
           </p>
         </ScrollReveal>
 
@@ -825,13 +842,13 @@ export default function BatikCustomStudio({
                 className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1"
               >
                 {[
-                  { id: "free" as const, label: "Bebas", icon: Brush },
+                  { id: "free" as const, label: isEn ? "Free" : "Bebas", icon: Brush },
                   {
                     id: "mirror" as const,
-                    label: "Cermin",
+                    label: isEn ? "Mirror" : "Cermin",
                     icon: FlipHorizontal2,
                   },
-                  { id: "tile" as const, label: "Ubin 2×2", icon: Grid2X2 },
+                  { id: "tile" as const, label: isEn ? "Tile 2×2" : "Ubin 2×2", icon: Grid2X2 },
                 ].map(({ id, label, icon: Icon }) => {
                   const active = patternMode === id;
                   return (
@@ -858,8 +875,8 @@ export default function BatikCustomStudio({
                   type="button"
                   onClick={handleUndo}
                   disabled={!canUndo}
-                  title="Urungkan (Undo)"
-                  aria-label="Urungkan"
+                  title={isEn ? "Undo" : "Urungkan (Undo)"}
+                  aria-label={isEn ? "Undo" : "Urungkan"}
                   className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Undo2 className="h-4 w-4" aria-hidden="true" />
@@ -868,8 +885,8 @@ export default function BatikCustomStudio({
                   type="button"
                   onClick={handleRedo}
                   disabled={!canRedo}
-                  title="Ulangi (Redo)"
-                  aria-label="Ulangi"
+                  title={isEn ? "Redo" : "Ulangi (Redo)"}
+                  aria-label={isEn ? "Redo" : "Ulangi"}
                   className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Redo2 className="h-4 w-4" aria-hidden="true" />
@@ -886,13 +903,19 @@ export default function BatikCustomStudio({
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">
-                    {previewTiled ? "Kembali Menggambar" : "Pratinjau Kain"}
+                    {previewTiled
+                      ? isEn
+                        ? "Back to Drawing"
+                        : "Kembali Menggambar"
+                      : isEn
+                        ? "Preview Cloth"
+                        : "Pratinjau Kain"}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  title="Bersihkan kain"
+                  title={isEn ? "Clear canvas" : "Bersihkan kain"}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-bold text-[#7a0400] transition-colors hover:border-[#7a0400] hover:bg-[#7a0400]/5"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -922,10 +945,16 @@ export default function BatikCustomStudio({
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
                   <div className="rounded-full bg-[#1a0f0b]/65 px-4 py-2 text-center text-xs font-semibold text-[#fbf4ea] backdrop-blur-[2px]">
                     {tool === "stamp"
-                      ? `Klik / sentuh kain untuk mengecap motif ${
-                          STAMPS.find((s) => s.id === activeStamp)?.label ?? ""
-                        }`
-                      : "Goreskan kursor atau jari di atas kain untuk mulai menggambar"}
+                      ? isEn
+                        ? `Click / tap the cloth to stamp the ${
+                            STAMPS.find((s) => s.id === activeStamp)?.label ?? ""
+                          } motif`
+                        : `Klik / sentuh kain untuk mengecap motif ${
+                            STAMPS.find((s) => s.id === activeStamp)?.label ?? ""
+                          }`
+                      : isEn
+                        ? "Drag your cursor or finger on the cloth to start drawing"
+                        : "Goreskan kursor atau jari di atas kain untuk mulai menggambar"}
                   </div>
                 </div>
               )}
@@ -946,13 +975,17 @@ export default function BatikCustomStudio({
                     ))}
                   </div>
                   <div className="flex items-center justify-between bg-[#221410] px-3 py-2 text-[11px] font-semibold text-[#f3cfa0]">
-                    <span>Pratinjau Bentangan Lembaran Kain (Pola 3&times;2)</span>
+                    <span>
+                      {isEn
+                        ? "Repeated Fabric Sheet Preview (3×2 Pattern)"
+                        : "Pratinjau Bentangan Lembaran Kain (Pola 3×2)"}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setPreviewTiled(false)}
                       className="cursor-pointer rounded bg-[#c88a3b] px-2.5 py-0.5 font-bold text-[#1e120d]"
                     >
-                      Tutup
+                      {isEn ? "Close" : "Tutup"}
                     </button>
                   </div>
                 </div>
@@ -968,7 +1001,7 @@ export default function BatikCustomStudio({
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Unduh PNG</span>
+                  <span>{isEn ? "Download PNG" : "Unduh PNG"}</span>
                 </button>
                 <button
                   type="button"
@@ -984,7 +1017,7 @@ export default function BatikCustomStudio({
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Salin Gambar</span>
+                  <span>{isEn ? "Copy Image" : "Salin Gambar"}</span>
                 </button>
               </div>
 
@@ -993,7 +1026,7 @@ export default function BatikCustomStudio({
                 onClick={scrollToCalculator}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#7a0400] px-3.5 py-1.5 text-xs font-bold text-[#fffbf4] transition-colors hover:bg-[#5c0300]"
               >
-                <span>Atur Ukuran &amp; Kirim WA</span>
+                <span>{isEn ? "Set Size & Send WA" : "Atur Ukuran & Kirim WA"}</span>
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -1014,14 +1047,14 @@ export default function BatikCustomStudio({
             {/* 1. Tool Selector */}
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                1. Alat Pengrajin
+                1. {isEn ? "Artisan Tool" : "Alat Pengrajin"}
               </p>
               <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {[
-                  { id: "stamp" as const, label: "Cap Instan", icon: Stamp },
+                  { id: "stamp" as const, label: isEn ? "Instant Stamp" : "Cap Instan", icon: Stamp },
                   { id: "canting" as const, label: "Canting Tulis", icon: PenTool },
-                  { id: "colet" as const, label: "Kuas Colet", icon: Brush },
-                  { id: "eraser" as const, label: "Penghapus", icon: Eraser },
+                  { id: "colet" as const, label: isEn ? "Colet Brush" : "Kuas Colet", icon: Brush },
+                  { id: "eraser" as const, label: isEn ? "Eraser" : "Penghapus", icon: Eraser },
                 ].map(({ id, label, icon: Icon }) => {
                   const active = tool === id;
                   return (
@@ -1048,7 +1081,7 @@ export default function BatikCustomStudio({
             {tool === "stamp" && (
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  2. Pilih Stempel Cap
+                  2. {isEn ? "Choose Stamp Motif" : "Pilih Stempel Cap"}
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {STAMPS.map((st) => {
@@ -1076,20 +1109,21 @@ export default function BatikCustomStudio({
             {/* 3. Base Fabric Color */}
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Warna Dasar Kain{" "}
+                {isEn ? "Base Fabric Color" : "Warna Dasar Kain"}{" "}
                 <span className="font-semibold normal-case text-[var(--text-primary)]">
-                  &bull; {fabricColor.name}
+                  &bull; {isEn ? fabricColor.nameEn : fabricColor.name}
                 </span>
               </p>
               <div className="mt-2 grid grid-cols-6 gap-2">
                 {FABRIC_COLORS.map((fc) => {
                   const active = fabricColor.id === fc.id;
+                  const fcName = isEn ? fc.nameEn : fc.name;
                   return (
                     <button
                       key={fc.id}
                       type="button"
-                      title={fc.name}
-                      aria-label={`Warna dasar kain ${fc.name}`}
+                      title={fcName}
+                      aria-label={`${isEn ? "Base fabric color" : "Warna dasar kain"} ${fcName}`}
                       aria-pressed={active}
                       onClick={() => handleSelectFabric(fc)}
                       className={`h-8 w-full cursor-pointer rounded-lg border transition-transform ${
@@ -1107,18 +1141,19 @@ export default function BatikCustomStudio({
             {/* 4. Ink / Dye Color */}
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Warna Malam / Pewarna
+                {isEn ? "Wax / Dye Color" : "Warna Malam / Pewarna"}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {INK_SWATCHES.map((sw) => {
                   const active =
                     inkColor.toLowerCase() === sw.hex.toLowerCase();
+                  const swName = isEn ? sw.nameEn : sw.name;
                   return (
                     <button
                       key={sw.hex}
                       type="button"
-                      title={sw.name}
-                      aria-label={`Warna goresan ${sw.name}`}
+                      title={swName}
+                      aria-label={`${isEn ? "Stroke color" : "Warna goresan"} ${swName}`}
                       aria-pressed={active}
                       onClick={() => setInkColor(sw.hex)}
                       className={`h-7 w-7 cursor-pointer rounded-full border transition-transform ${
@@ -1150,7 +1185,13 @@ export default function BatikCustomStudio({
             <div>
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 <label htmlFor="studio-size-slider">
-                  {tool === "stamp" ? "Ukuran Cap" : "Ukuran Kuas"}
+                  {tool === "stamp"
+                    ? isEn
+                      ? "Stamp Size"
+                      : "Ukuran Cap"
+                    : isEn
+                      ? "Brush Size"
+                      : "Ukuran Kuas"}
                 </label>
                 <span className="font-mono text-[var(--text-primary)]">
                   {brushSize}px
@@ -1174,15 +1215,17 @@ export default function BatikCustomStudio({
                 htmlFor="studio-motif-title"
                 className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]"
               >
-                Nama Desain{" "}
-                <span className="font-normal normal-case">(opsional)</span>
+                {isEn ? "Design Name" : "Nama Desain"}{" "}
+                <span className="font-normal normal-case">
+                  ({isEn ? "optional" : "opsional"})
+                </span>
               </label>
               <input
                 id="studio-motif-title"
                 type="text"
                 value={designTitle}
                 onChange={(e) => setDesignTitle(e.target.value)}
-                placeholder="Contoh: Kenanga Senja"
+                placeholder={isEn ? "Example: Twilight Kenanga" : "Contoh: Kenanga Senja"}
                 className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>

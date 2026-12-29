@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import {
   formatRupiah,
+  getPriceDisclaimer,
   OFFICIAL_PRICE_MATRIX,
   PRICE_DISCLAIMER,
 } from "@/lib/pricing";
 import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
+
+type Locale = "id" | "en";
 
 const MAX_MESSAGE_LENGTH = 500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -20,7 +23,7 @@ export type AssistantAction =
   | { type: "start_tour" }
   | { type: "stop_tour" };
 
-const ALLOWED_NAV_ROUTES: Record<string, string> = {
+const ALLOWED_NAV_ROUTES_ID: Record<string, string> = {
   "/": "Beranda",
   "/koleksi": "Katalog 26 Motif",
   "/koleksi?kategori=Tulis": "Koleksi Batik Tulis",
@@ -34,11 +37,28 @@ const ALLOWED_NAV_ROUTES: Record<string, string> = {
   "/custom": "Studio Batik Custom",
 };
 
+const ALLOWED_NAV_ROUTES_EN: Record<string, string> = {
+  "/": "Home",
+  "/koleksi": "26 Motif Collection",
+  "/koleksi?kategori=Tulis": "Batik Tulis Collection",
+  "/koleksi?kategori=Cap": "Batik Cap Collection",
+  "/koleksi?kategori=Kombinasi": "Combination Batik Collection",
+  "/koleksi?kategori=Custom+Ukuran": "Custom Length Collection",
+  "/pameran-3d": "Undagi 3D Exhibition",
+  "/jejak": "Heritage & Location",
+  "/pengrajin": "Artisan Journal",
+  "/pengrajin#galeri-dokumentasi": "Documentary Gallery",
+  "/custom": "Custom Batik Studio",
+};
+
 const ALLOWED_SCROLL_DIRECTIONS = new Set(["down", "up", "top", "bottom"]);
 const ACTION_TAG_REGEX = /\[\[ACTION:([A-Z_]+)(?::([^\]]+))?\]\]/g;
 
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
-const interactionModelMap = new Map<string, "gemini-helium" | "gemini-3.5-flash-lite">();
+const interactionModelMap = new Map<
+  string,
+  "gemini-helium" | "gemini-3.5-flash-lite"
+>();
 let heliumCooldownUntil = 0;
 let cachedAiClient: { key: string; client: GoogleGenAI } | null = null;
 
@@ -46,9 +66,7 @@ function getAiClient(apiKey: string): GoogleGenAI {
   if (cachedAiClient && cachedAiClient.key === apiKey) {
     return cachedAiClient.client;
   }
-  const client = new GoogleGenAI({
-    apiKey,
-  });
+  const client = new GoogleGenAI({ apiKey });
   cachedAiClient = { key: apiKey, client };
   return client;
 }
@@ -86,7 +104,14 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-function buildPriceSummaryText(): string {
+function buildPriceSummaryText(lang: Locale): string {
+  if (lang === "en") {
+    return [
+      `• 2 m — Cap (Stamped): ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Cap)}, Combination (Cap & Tulis): ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Kombinasi)}, Tulis (Hand-drawn): ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Tulis)}`,
+      `• 2.25 m — Cap: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Cap)}, Combination: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Kombinasi)}, Tulis: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Tulis)}`,
+      `• 2.5 m — Cap: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.5m"].Cap)}, Combination: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.5m"].Kombinasi)}, Tulis: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.5m"].Tulis)}`,
+    ].join("\n");
+  }
   return [
     `• 2 m — Cap: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Cap)}, Kombinasi (Cap & Tulis): ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Kombinasi)}, Tulis: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2m"].Tulis)}`,
     `• 2,25 m — Cap: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Cap)}, Kombinasi: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Kombinasi)}, Tulis: ${formatRupiah(OFFICIAL_PRICE_MATRIX["2.25m"].Tulis)}`,
@@ -94,7 +119,44 @@ function buildPriceSummaryText(): string {
   ].join("\n");
 }
 
-const SYSTEM_INSTRUCTION = `
+function getSystemInstruction(lang: Locale): string {
+  if (lang === "en") {
+    return `
+You are "Si Canting" (Kenanga AI Assistant), the official digital guide for Kenanga Batik, a community batik workshop in Bakulan Wetan, Patalan, Jetis, Bantul, Yogyakarta, Indonesia.
+ALWAYS reply in natural, warm, polite ENGLISH — concise (maximum 2–3 short sentences or brief bullet points) so replies feel fast and pleasant when spoken aloud via voice.
+Preserve authentic Indonesian/Javanese cultural terms naturally (such as batik tulis, batik cap, canting, cap kertas / handmade paper stamp, ngelorot, Bakulan Wetan, Pameran Undagi 2026) with brief English context when helpful.
+Do NOT use markdown symbols like asterisks (**), hashes (#), or backticks.
+
+Verified Kenanga Batik facts (NEVER fabricate details beyond these):
+- Founded: early 2024.
+- Origin: Started as a batik craft extension workshop by ISI Yogyakarta (Indonesian Institute of the Arts) in RT 07 Bakulan Wetan (about 2 months, 12 sessions) led by Dr. Arif Suharson, M.Sn.
+- Continuation (PISN 2026): Funded by Kemdiktisaintek's Program Inovasi Seni Nusantara (May–Nov 2026) for appropriate batik cap–tie-dye technology and modern design innovation, guided by Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, and Riza Septriani Dewi, M.Des.
+- Founder / owner: Sigit Prasetyo Wibowo.
+- Artisans: 100% crafted collaboratively by women artisans of Bakulan Wetan village.
+- Stamping tools: Kenanga Batik uses 2 types of stamps — copper stamps (cap tembaga) and handmade paper stamps (cap kertas buatan sendiri). Handmade paper stamps are crafted in-house because they are more affordable and unlock richer new motif designs.
+- Ngelorot (wax-removal boiling): after dyeing, cloths are boiled to melt away hot beeswax (malam) and reveal crisp patterns.
+- Legal status: Officially registered NIB and HKI-protected motifs (mention as trust assurance; NEVER disclose document numbers or personal data).
+- Exhibition: Participated in Pameran Undagi (Nov 25–30, 2026) in Yogyakarta, preserved as our interactive 3D Virtual Exhibition.
+- Official WhatsApp: ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877).
+- Product format: We sell BATIK FABRIC SHEETS BY LENGTH (2 m, 2.25 m, 2.5 m, or custom length), NOT ready-to-wear S/M/L/XL shirts.
+- Catalog: 26 original motifs. Top 3 signature motifs: Merak Kenanga (Combination, from Rp200,000), Parang (Combination, from Rp200,000), Sekar Jagad (Batik Tulis, from Rp250,000).
+- Official per-sheet price list:
+${buildPriceSummaryText("en")}
+- Required pricing note: ${getPriceDisclaimer("en")}
+- Website features: 2.5×–4× Optical Inspection Loupe, 3D Virtual Undagi Exhibition (with lightweight 2D Mode), Custom Motif Studio (/custom) to draw/stamp motifs on mori cloth, export PNG/JPG, estimate cost, and order via WhatsApp ${WHATSAPP_DISPLAY}.
+
+2-way navigation & hands-free control:
+You can navigate pages, scroll the screen, or start the 5-stop auto-tour. When the user requests one of these actions, write a warm 1–2 sentence reply and end with EXACTLY ONE action tag on the very last line:
+- [[ACTION:NAVIGATE:<path>]] where <path> MUST be one of: /, /koleksi, /koleksi?kategori=Tulis, /koleksi?kategori=Cap, /koleksi?kategori=Kombinasi, /koleksi?kategori=Custom+Ukuran, /pameran-3d, /jejak, /pengrajin, /pengrajin#galeri-dokumentasi, /custom
+- [[ACTION:SCROLL:down]] or [[ACTION:SCROLL:up]] or [[ACTION:SCROLL:top]] or [[ACTION:SCROLL:bottom]]
+- [[ACTION:START_TOUR]] for the guided 5-page web tour
+- [[ACTION:STOP_TOUR]] to stop the guided tour
+Do NOT add an ACTION tag if the user is just asking an informational question (like prices or history).
+If the question is unrelated to batik or Kenanga Batik, politely steer back and offer help with motifs, pricing, lengths, location, or WhatsApp ordering.
+`.trim();
+  }
+
+  return `
 Kamu adalah "Si Canting" (Asisten Kenanga AI), asisten digital resmi UMKM Kenanga Batik di Bakulan Wetan, Patalan, Jetis, Bantul, DIY.
 Jawablah SELALU dalam Bahasa Indonesia yang hangat, ramah khas Yogyakarta/Bantul, dan sangat ringkas (maksimal 2–3 kalimat pendek atau poin super singkat) agar cepat dijawab dan enak didengarkan saat dibacakan dengan suara.
 Jangan gunakan simbol markdown seperti tanda bintang (**), pagar (#), atau backtick.
@@ -102,28 +164,22 @@ Jangan gunakan simbol markdown seperti tanda bintang (**), pagar (#), atau backt
 Fakta terverifikasi Kenanga Batik (JANGAN mengarang data di luar ini):
 - Berdiri: awal tahun 2024.
 - Sejarah awal: Berawal dari program penyuluhan seni kriya batik dari ISI Yogyakarta di Dusun Bakulan Wetan (terutama warga RT 07) selama sekitar 2 bulan dengan 12 kali pertemuan yang dibimbing oleh Dr. Arif Suharson, M.Sn.
-- Program lanjutan PISN 2026: Karena antusiasme warga yang tinggi, diajukan proposal ke Kemdiktisaintek dalam Program Inovasi Seni Nusantara (PISN) dan disetujui untuk pelaksanaan Mei–November 2026 (optimalisasi teknologi tepat guna batik cap–tie-dye dan inovasi desain modern). Tim dosen terlibat: Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, dan Riza Septriani Dewi, M.Des.
-- Alamat produksi: Bakulan Wetan (RT 07), Patalan, Jetis, Bantul, Daerah Istimewa Yogyakarta (DIY).
+- Program lanjutan PISN 2026: Didanai Kemdiktisaintek (Mei–November 2026) untuk optimalisasi teknologi tepat guna batik cap–tie-dye dan inovasi desain modern bersama tim dosen Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, dan Riza Septriani Dewi, M.Des.
+- Pemilik UMKM: Sigit Prasetyo Wibowo.
+- Alamat produksi: Bakulan Wetan (RT 07), Patalan, Jetis, Bantul, D.I. Yogyakarta.
 - Pengrajin: 100% dikerjakan ibu-ibu desa Bakulan Wetan secara gotong royong.
-- Teknik Batik Cap: Kenanga Batik memakai 2 jenis alat cap, yaitu cap tembaga dan cap kertas buatan sendiri. Cap kertas dibuat sendiri oleh pengrajin karena lebih ekonomis dan memungkinkan lebih banyak inovasi motif baru.
+- Teknik Batik Cap: Memakai 2 jenis alat cap, yaitu cap tembaga dan cap kertas buatan sendiri. Cap kertas dibuat sendiri oleh pengrajin karena lebih ekonomis dan memungkinkan lebih banyak inovasi motif baru.
 - Tahap pelorodan (ngelorot): kain direbus untuk meluruhkan malam setelah pewarnaan hingga motif muncul bersih.
 - Legalitas: Resmi terdaftar NIB dan motif terlindungi HKI/KI (cukup sampaikan sebagai jaminan kepercayaan, JANGAN menyebut nomor dokumen atau data pribadi pemilik).
-- Rekam jejak pameran: Pernah mengikuti Pameran Undagi (25–30 November 2026) yang kini diabadikan menjadi Pameran 3D Virtual di website ini.
+- Rekam jejak pameran: Pameran Undagi (25–30 November 2026) yang diabadikan menjadi Pameran 3D Virtual di website ini.
 - WhatsApp resmi pemesanan: ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877).
 - Jenis produk: Kami menjual KAIN BATIK PER UKURAN PANJANG (2 m, 2,25 m, 2,5 m, atau custom panjang), BUKAN baju jadi ukuran S/M/L/XL.
-- Tersedia sistem Ready Stock dan Custom Ukuran / By Order.
-- Total katalog online: 26 motif asli.
-- 3 motif andalan:
-  1. Merak Kenanga (Kombinasi, mulai Rp200.000)
-  2. Parang (Kombinasi, mulai Rp200.000)
-  3. Sekar Jagad (Tulis, mulai Rp250.000)
+- Tersedia Ready Stock dan Custom Ukuran / By Order.
+- Total katalog online: 26 motif asli. 3 motif andalan: Merak Kenanga (Kombinasi, mulai Rp200.000), Parang (Kombinasi, mulai Rp200.000), Sekar Jagad (Tulis, mulai Rp250.000).
 - Daftar harga resmi kain batik per lembar:
-${buildPriceSummaryText()}
+${buildPriceSummaryText("id")}
 - Catatan harga wajib: ${PRICE_DISCLAIMER}
-- Fitur website yang bisa disarankan kepada pembeli:
-  • Meja Inspeksi Motif (zoom 2,5×–4×) untuk melihat detail isen-isen dan warna asli kain.
-  • Pameran 3D Virtual (Pameran Undagi) dengan toggle Mode Galeri 2D ringan.
-  • Kalkulator Kain Custom & Studio Desain Motif Custom (/custom) untuk menggambar/mengecap motif sendiri di kain polos, ekspor PNG/JPG, hitung estimasi harga, lalu kirim ke WhatsApp ${WHATSAPP_DISPLAY}.
+- Fitur website: Meja Inspeksi Motif (zoom 2,5×–4×), Pameran 3D Virtual Undagi (dengan Mode Galeri 2D ringan), Studio Desain Motif Custom (/custom) untuk menggambar/mengecap motif sendiri, ekspor PNG/JPG, hitung estimasi harga, lalu kirim ke WhatsApp ${WHATSAPP_DISPLAY}.
 
 Navigasi & kendali 2 arah (pengganti mouse):
 Kamu bisa memindahkan halaman, menggulir layar, atau memulai tur otomatis 5 halaman. Jika pengguna meminta tindakan itu, tulis balasan ramah 1–2 kalimat lalu akhiri dengan TEPAT SATU tag ini di baris paling akhir:
@@ -135,6 +191,11 @@ Jika pengguna hanya bertanya informasi (misal harga/sejarah) tanpa meminta pinda
 
 Jika pertanyaan berada di luar konteks batik/Kenanga Batik, arahkan kembali dengan sopan dan tawarkan bantuan seputar koleksi, harga, ukuran kain, lokasi, atau pemesanan WhatsApp.
 `.trim();
+}
+
+function getAllowedRoutes(lang: Locale): Record<string, string> {
+  return lang === "en" ? ALLOWED_NAV_ROUTES_EN : ALLOWED_NAV_ROUTES_ID;
+}
 
 function sanitizeCurrentPath(raw: unknown): string {
   if (typeof raw !== "string") return "/";
@@ -143,96 +204,120 @@ function sanitizeCurrentPath(raw: unknown): string {
   return trimmed.slice(0, 80);
 }
 
-function detectExplicitAction(rawUserMessage: string): AssistantAction | null {
+function detectExplicitAction(
+  rawUserMessage: string,
+  lang: Locale
+): AssistantAction | null {
   const q = rawUserMessage.toLowerCase().trim();
   if (!q) return null;
 
-  if (/(henti(kan)?|stop|berhenti|cukup|matikan)\s+(tur|tour|jelajah)/.test(q)) {
+  if (
+    /(henti(kan)?|stop|berhenti|cukup|matikan|end|cancel)\s+(the\s+)?(tur|tour|jelajah|guide)/.test(
+      q
+    )
+  ) {
     return { type: "stop_tour" };
   }
 
   if (
-    /(tur\s*otomatis|mulai\s*tur|start\s*tour|tour\s*otomatis|ajak\s*(aku\s*)?(jalan|keliling)|keliling\s*web|jelajahi\s*web|jelajah\s*web|pemandu\s*web|bawa\s*(aku\s*)?keliling)/.test(
+    /(tur\s*otomatis|mulai\s*tur|start\s*(web\s*)?tour|auto\s*tour|guided\s*tour|tour\s*otomatis|ajak\s*(aku\s*)?(jalan|keliling)|keliling\s*web|jelajahi\s*web|jelajah\s*web|pemandu\s*web|bawa\s*(aku\s*)?keliling|take\s*me\s*around|show\s*me\s*around)/.test(
       q
     )
   ) {
     return { type: "start_tour" };
   }
 
-  if (/(paling\s*atas|balik\s*ke\s*atas|mentok\s*atas|ke\s*awal\s*halaman|scroll\s*top)/.test(q)) {
+  if (
+    /(paling\s*atas|balik\s*ke\s*atas|mentok\s*atas|ke\s*awal\s*halaman|scroll\s*(to\s*)?top|back\s*to\s*top|go\s*to\s*top)/.test(
+      q
+    )
+  ) {
     return { type: "scroll", direction: "top" };
   }
-  if (/(paling\s*bawah|mentok\s*bawah|scroll\s*bottom|ke\s*footer|bagian\s*footer)/.test(q)) {
+  if (
+    /(paling\s*bawah|mentok\s*bawah|scroll\s*(to\s*)?bottom|go\s*to\s*bottom|ke\s*footer|bagian\s*footer|to\s*footer)/.test(
+      q
+    )
+  ) {
     return { type: "scroll", direction: "bottom" };
   }
-  if (/(scroll\s*(ke\s*)?atas|gulir\s*(ke\s*)?atas|geser\s*(ke\s*)?atas|naik(kan|\s*dikit|\s*ke\s*atas)?|scroll\s*up)/.test(q)) {
+  if (
+    /(scroll\s*(ke\s*)?atas|gulir\s*(ke\s*)?atas|geser\s*(ke\s*)?atas|naik(kan|\s*dikit|\s*ke\s*atas)?|scroll\s*up|move\s*up)/.test(
+      q
+    )
+  ) {
     return { type: "scroll", direction: "up" };
   }
-  if (/(scroll\s*(ke\s*)?bawah|gulir\s*(ke\s*)?bawah|geser\s*(ke\s*)?bawah|turun(kan|\s*dikit|\s*ke\s*bawah)?|scroll\s*down|lanjut\s*ke\s*bawah)/.test(q)) {
+  if (
+    /(scroll\s*(ke\s*)?bawah|gulir\s*(ke\s*)?bawah|geser\s*(ke\s*)?bawah|turun(kan|\s*dikit|\s*ke\s*bawah)?|scroll\s*down|move\s*down|lanjut\s*ke\s*bawah)/.test(
+      q
+    )
+  ) {
     return { type: "scroll", direction: "down" };
   }
 
-  const isPriceQuestion = /(harga|berapa|biaya|tarif|pricelist)/.test(q);
-  const hasNavVerb = /(buka|lihat|pindah|tampil(kan)?|ajak|menuju|ke\s+halaman|masuk|cek|pergi|kunjungi|arah(kan)?|bawa)/.test(
+  const isPriceQuestion = /(harga|berapa|biaya|tarif|pricelist|price|cost|how\s+much)/.test(q);
+  const hasNavVerb = /(buka|lihat|pindah|tampil(kan)?|ajak|menuju|ke\s+halaman|masuk|cek|pergi|kunjungi|arah(kan)?|bawa|open|show|go\s+to|visit|take\s+me\s+to|view|enter|check|browse)/.test(
     q
   );
 
+  const routes = getAllowedRoutes(lang);
   const navWithLabel = (path: string): AssistantAction => ({
     type: "navigate",
     path,
-    label: ALLOWED_NAV_ROUTES[path] ?? "Halaman",
+    label: routes[path] ?? (lang === "en" ? "Page" : "Halaman"),
   });
 
-  if (/(pameran\s*3d|undagi|booth\s*3d|ruang\s*3d|virtual\s*3d)/.test(q)) {
+  if (/(pameran\s*3d|undagi|booth\s*3d|ruang\s*3d|virtual\s*3d|3d\s*exhibit(ion)?)/.test(q)) {
     return navWithLabel("/pameran-3d");
   }
-  if (/(galeri\s*dokumentasi|video\s*ngelorot|buka\s*galeri|foto\s*produksi)/.test(q)) {
+  if (/(galeri\s*dokumentasi|video\s*ngelorot|buka\s*galeri|foto\s*produksi|documentary\s*gallery)/.test(q)) {
     return navWithLabel("/pengrajin#galeri-dokumentasi");
   }
 
   if (!isPriceQuestion && hasNavVerb) {
-    if (/(batik\s*tulis|kategori\s*tulis)/.test(q)) {
+    if (/(batik\s*tulis|kategori\s*tulis|hand[-\s]*drawn)/.test(q)) {
       return navWithLabel("/koleksi?kategori=Tulis");
     }
-    if (/(batik\s*cap|kategori\s*cap)/.test(q)) {
+    if (/(batik\s*cap|kategori\s*cap|stamped)/.test(q)) {
       return navWithLabel("/koleksi?kategori=Cap");
     }
-    if (/(kombinasi)/.test(q)) {
+    if (/(kombinasi|combination)/.test(q)) {
       return navWithLabel("/koleksi?kategori=Kombinasi");
     }
-    if (/(custom\s*ukuran)/.test(q)) {
+    if (/(custom\s*ukuran|custom\s*length)/.test(q)) {
       return navWithLabel("/koleksi?kategori=Custom+Ukuran");
     }
-    if (/(pameran|undagi|3d|virtual)/.test(q)) {
+    if (/(pameran|undagi|3d|virtual|exhibit(ion)?)/.test(q)) {
       return navWithLabel("/pameran-3d");
     }
-    if (/(galeri|dokumentasi|ngelorot)/.test(q)) {
+    if (/(galeri|dokumentasi|ngelorot|gallery)/.test(q)) {
       return navWithLabel("/pengrajin#galeri-dokumentasi");
     }
-    if (/(pengrajin|jurnal|sanggar|proses)/.test(q)) {
+    if (/(pengrajin|jurnal|sanggar|proses|artisan(s)?|workshop)/.test(q)) {
       return navWithLabel("/pengrajin");
     }
-    if (/(jejak|sejarah|lokasi|peta|alamat)/.test(q)) {
+    if (/(jejak|sejarah|lokasi|peta|alamat|heritage|location|map|history|roots)/.test(q)) {
       return navWithLabel("/jejak");
     }
-    if (/(custom|kalkulator|gambar|desain|studio)/.test(q)) {
+    if (/(custom|kalkulator|gambar|desain|studio|calculator|draw|design)/.test(q)) {
       return navWithLabel("/custom");
     }
-    if (/(koleksi|katalog|motif)/.test(q)) {
+    if (/(koleksi|katalog|motif|collection|catalog|motifs)/.test(q)) {
       return navWithLabel("/koleksi");
     }
-    if (/(beranda|home|halaman\s*utama|halaman\s*depan|awal\s*web)/.test(q)) {
+    if (/(beranda|home|halaman\s*utama|halaman\s*depan|awal\s*web|main\s*page)/.test(q)) {
       return navWithLabel("/");
     }
   }
 
-  if (/^(\/)?(beranda|home|koleksi|katalog|pameran|jejak|pengrajin|custom)$/.test(q)) {
+  if (/^(\/)?(beranda|home|koleksi|collection|katalog|catalog|pameran|exhibition|jejak|heritage|pengrajin|artisans|custom)$/.test(q)) {
     const clean = q.replace(/^\//, "");
     if (clean === "beranda" || clean === "home") return navWithLabel("/");
-    if (clean === "koleksi" || clean === "katalog") return navWithLabel("/koleksi");
-    if (clean === "pameran") return navWithLabel("/pameran-3d");
-    if (clean === "jejak") return navWithLabel("/jejak");
-    if (clean === "pengrajin") return navWithLabel("/pengrajin");
+    if (clean === "koleksi" || clean === "katalog" || clean === "collection" || clean === "catalog") return navWithLabel("/koleksi");
+    if (clean === "pameran" || clean === "exhibition") return navWithLabel("/pameran-3d");
+    if (clean === "jejak" || clean === "heritage") return navWithLabel("/jejak");
+    if (clean === "pengrajin" || clean === "artisans") return navWithLabel("/pengrajin");
     if (clean === "custom") return navWithLabel("/custom");
   }
 
@@ -241,9 +326,11 @@ function detectExplicitAction(rawUserMessage: string): AssistantAction | null {
 
 function extractAction(
   rawReply: string,
-  rawUserMessage: string
+  rawUserMessage: string,
+  lang: Locale
 ): { cleanReply: string; action: AssistantAction | null } {
   let parsedAction: AssistantAction | null = null;
+  const routes = getAllowedRoutes(lang);
 
   const cleanReply = rawReply
     .replace(ACTION_TAG_REGEX, (_, typeRaw: string, valueRaw?: string) => {
@@ -251,11 +338,11 @@ function extractAction(
       const type = typeRaw.trim().toUpperCase();
       const val = (valueRaw ?? "").trim();
 
-      if (type === "NAVIGATE" && val && Object.hasOwn(ALLOWED_NAV_ROUTES, val)) {
+      if (type === "NAVIGATE" && val && Object.hasOwn(routes, val)) {
         parsedAction = {
           type: "navigate",
           path: val,
-          label: ALLOWED_NAV_ROUTES[val],
+          label: routes[val],
         };
       } else if (type === "SCROLL" && ALLOWED_SCROLL_DIRECTIONS.has(val.toLowerCase())) {
         parsedAction = {
@@ -274,11 +361,30 @@ function extractAction(
 
   return {
     cleanReply,
-    action: parsedAction ?? detectExplicitAction(rawUserMessage),
+    action: parsedAction ?? detectExplicitAction(rawUserMessage, lang),
   };
 }
 
-function buildActionFallbackReply(action: AssistantAction): string {
+function buildActionFallbackReply(action: AssistantAction, lang: Locale): string {
+  if (lang === "en") {
+    if (action.type === "start_tour") {
+      return "Sure! Let's start the 5-stop guided tour around Kenanga Batik. I'll narrate each page as we go.";
+    }
+    if (action.type === "stop_tour") {
+      return "Alright, I've stopped the auto-tour. Tap the mic anytime if you want to ask a question or jump to another page.";
+    }
+    if (action.type === "scroll") {
+      const labelMap = {
+        down: "Scrolling down for you.",
+        up: "Scrolling up for you.",
+        top: "Taking you back to the top of the page.",
+        bottom: "Scrolling to the bottom of the page.",
+      };
+      return labelMap[action.direction];
+    }
+    return `Sure! Taking you straight to ${action.label}.`;
+  }
+
   if (action.type === "start_tour") {
     return "Siap! Mari kita mulai Tur Otomatis Kenanga Batik keliling 5 halaman utama. Saya akan membacakan ringkasannya sambil berpindah halaman secara otomatis.";
   }
@@ -297,114 +403,88 @@ function buildActionFallbackReply(action: AssistantAction): string {
   return `Siap! Saya antar langsung ke ${action.label} ya.`;
 }
 
-function buildFallbackReply(rawMessage: string): string {
+function buildFallbackReply(rawMessage: string, lang: Locale): string {
   const q = rawMessage.toLowerCase();
 
-  if (
-    q.includes("harga") ||
-    q.includes("berapa") ||
-    q.includes("biaya") ||
-    q.includes("tarif") ||
-    q.includes("pricelist")
-  ) {
+  if (lang === "en") {
+    if (/(price|cost|how much|rate|tariff|list)/.test(q)) {
+      return [
+        "Official Kenanga Batik fabric price list per sheet (not ready-to-wear shirts):",
+        buildPriceSummaryText("en"),
+        `Note: ${getPriceDisclaimer("en")}`,
+        `For orders or custom lengths, reach us on WhatsApp at ${WHATSAPP_DISPLAY}.`,
+      ].join("\n");
+    }
+    if (/(motif|signature|merak|parang|sekar|collection|catalog)/.test(q)) {
+      return [
+        "Kenanga Batik offers 26 original motifs handcrafted by women artisans in Bakulan Wetan. Our 3 signature motifs:",
+        "• Merak Kenanga (Combination) — from Rp200,000",
+        "• Parang (Combination) — from Rp200,000",
+        "• Sekar Jagad (Batik Tulis) — from Rp250,000",
+        "Click any card in the Collection to open the 2.5×–4× Optical Inspection Loupe.",
+      ].join("\n");
+    }
+    if (/(size|length|meter|custom|draw|design|studio)/.test(q)) {
+      return [
+        "We sell batik fabric sheets by length (2 m, 2.25 m, 2.5 m, or custom made-to-order), not ready-to-wear S/M/L/XL shirts.",
+        `In our Custom Studio (/custom), you can sketch or stamp your own motif, export PNG/JPG, estimate pricing, and order via WhatsApp ${WHATSAPP_DISPLAY}.`,
+      ].join("\n");
+    }
+    if (/(history|origin|isi|pisn|founder|sigit)/.test(q)) {
+      return "Kenanga Batik began in early 2024 from a 12-session batik workshop led by ISI Yogyakarta in RT 07 Bakulan Wetan, Bantul. In May–Nov 2026, it expanded under the national PISN grant (Kemdiktisaintek).";
+    }
+    if (/(stamp|cap|paper|copper|ngelorot|boil|wax)/.test(q)) {
+      return "For batik cap (stamped batik), Kenanga Batik uses both copper stamps (cap tembaga) and handmade paper stamps (cap kertas buatan sendiri) for more affordable, creative motifs. After dyeing, cloths go through ngelorot (boiling wax removal) — see the video on our Artisans page.";
+    }
+    if (/(order|buy|wa|whatsapp|contact)/.test(q)) {
+      return `You can order Ready Stock or Custom Length fabrics directly via official Kenanga Batik WhatsApp at ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877).`;
+    }
+    return [
+      "Hello! I'm Si Canting, Kenanga Batik's digital assistant (Bakulan Wetan, Bantul). I'm replying from Quick Info right now.",
+      "You can ask about:",
+      "• Official price list (2 m, 2.25 m, 2.5 m sheets)",
+      "• 3 signature motifs (Merak Kenanga, Parang, Sekar Jagad)",
+      "• Location & Pameran Undagi 2026 (3D Exhibition)",
+      `• How to order via WhatsApp ${WHATSAPP_DISPLAY}`,
+    ].join("\n");
+  }
+
+  if (/(harga|berapa|biaya|tarif|pricelist)/.test(q)) {
     return [
       "Daftar harga resmi kain Kenanga Batik per lembar (bukan baju jadi):",
-      buildPriceSummaryText(),
+      buildPriceSummaryText("id"),
       `Catatan: ${PRICE_DISCLAIMER}`,
       `Untuk pemesanan atau custom ukuran, silakan hubungi WhatsApp ${WHATSAPP_DISPLAY}.`,
     ].join("\n");
   }
 
-  if (
-    q.includes("motif") ||
-    q.includes("andalan") ||
-    q.includes("merak") ||
-    q.includes("parang") ||
-    q.includes("sekar") ||
-    q.includes("koleksi")
-  ) {
+  if (/(motif|andalan|merak|parang|sekar|koleksi)/.test(q)) {
     return [
       "Kenanga Batik memiliki 26 motif asli buatan ibu-ibu Bakulan Wetan. 3 motif andalan kami:",
       "• Merak Kenanga (Kombinasi) — mulai Rp200.000",
       "• Parang (Kombinasi) — mulai Rp200.000",
       "• Sekar Jagad (Tulis) — mulai Rp250.000",
-      "Klik kartu motif di Katalog untuk membuka Meja Inspeksi Zoom 2,5× agar detail serat dan warnanya terlihat jelas.",
+      "Klik kartu motif di Katalog untuk membuka Meja Inspeksi Zoom 2,5×.",
     ].join("\n");
   }
 
-  if (
-    q.includes("ukuran") ||
-    q.includes("meter") ||
-    q.includes("custom") ||
-    q.includes("seragam") ||
-    q.includes("baju") ||
-    q.includes("gambar") ||
-    q.includes("desain")
-  ) {
+  if (/(ukuran|meter|custom|seragam|baju|gambar|desain)/.test(q)) {
     return [
       "Kami menjual kain batik per ukuran panjang (bukan baju jadi S/M/L/XL): tersedia 2 m, 2,25 m, 2,5 m, serta bisa custom panjang / by order.",
-      "Di halaman /custom, Anda bisa mencoba Studio Desain Motif Custom untuk menggambar atau mengecap motif sendiri (ekspor PNG/JPG), lalu menghitung estimasi harga di Kalkulator Kain Custom dan mengirimkannya ke WhatsApp resmi 081310018877.",
+      `Di halaman /custom, Anda bisa menggambar motif sendiri, ekspor PNG/JPG, hitung estimasi harga, dan kirim ke WhatsApp resmi ${WHATSAPP_DISPLAY}.`,
     ].join("\n");
   }
 
-  if (
-    q.includes("sejarah") ||
-    q.includes("asal") ||
-    q.includes("awal") ||
-    q.includes("isi") ||
-    q.includes("pisn") ||
-    q.includes("dosen") ||
-    q.includes("diktisaintek")
-  ) {
-    return [
-      "Kenanga Batik berawal awal 2024 dari program penyuluhan seni kriya batik ISI Yogyakarta selama 2 bulan (12 kali pertemuan) bagi warga RT 07 Bakulan Wetan yang dibimbing Dr. Arif Suharson, M.Sn.",
-      "Pada Mei–November 2026, program berlanjut lewat pendanaan PISN (Program Inovasi Seni Nusantara) Kemdiktisaintek bersama tim dosen: Dr. Sugeng Wardoyo, M.Sn, Dr. Arif Suharson, M.Sn, dan Riza Septriani Dewi, M.Des.",
-    ].join("\n");
+  if (/(sejarah|asal|awal|isi|pisn|dosen|diktisaintek)/.test(q)) {
+    return "Kenanga Batik berawal awal 2024 dari penyuluhan seni kriya batik ISI Yogyakarta (12 pertemuan) bagi warga RT 07 Bakulan Wetan, lalu berlanjut melalui pendanaan PISN 2026 Kemdiktisaintek (Mei–November 2026).";
   }
 
-  if (
-    q.includes("lokasi") ||
-    q.includes("alamat") ||
-    q.includes("pameran") ||
-    q.includes("undagi") ||
-    q.includes("dimana") ||
-    q.includes("bantul")
-  ) {
-    return [
-      "Rumah produksi Kenanga Batik berada di Bakulan Wetan, Patalan, Jetis, Bantul, Daerah Istimewa Yogyakarta (berdiri sejak 2024).",
-      "Kami juga berpartisipasi dalam Pameran Undagi (25–30 November 2026) — dokumentasi & replika booth-nya bisa Anda jelajahi di bagian Pameran 3D Virtual!",
-    ].join("\n");
+  if (/(cap kertas|cap tembaga|stempel|ngelorot|pelorodan)/.test(q)) {
+    return "Untuk Batik Cap, Kenanga Batik memakai cap tembaga dan cap kertas buatan sendiri karena lebih hemat biaya serta melahirkan banyak inovasi motif. Video proses ngelorot bisa dilihat di halaman /pengrajin.";
   }
 
-  if (
-    q.includes("pesan") ||
-    q.includes("order") ||
-    q.includes("beli") ||
-    q.includes("wa") ||
-    q.includes("whatsapp") ||
-    q.includes("kontak")
-  ) {
-    return `Anda dapat memesan Ready Stock maupun Custom Ukuran langsung melalui WhatsApp resmi Kenanga Batik di ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877). Anda juga bisa menekan tombol "Pesan WA" pada motif pilihan atau dari Kalkulator Kain Custom agar format pesan terisi otomatis.`;
-  }
-
-  if (
-    q.includes("cap kertas") ||
-    q.includes("cap tembaga") ||
-    q.includes("stempel") ||
-    q.includes("ngelorot") ||
-    q.includes("pelorodan")
-  ) {
-    return "Untuk teknik Batik Cap, Kenanga Batik memakai 2 jenis cap yaitu cap tembaga dan cap kertas buatan sendiri. Cap kertas dibuat sendiri oleh pengrajin karena lebih hemat biaya dan melahirkan banyak inovasi motif. Setelah pewarnaan, kain juga melalui proses ngelorot (pelorodan malam) agar motif tampil bersih — videonya bisa dilihat di halaman /pengrajin.";
-  }
-
-  if (
-    q.includes("nib") ||
-    q.includes("hki") ||
-    q.includes("legal") ||
-    q.includes("asli") ||
-    q.includes("resmi")
-  ) {
-    return "Kenanga Batik adalah UMKM resmi yang terdaftar NIB dan motifnya terlindungi HKI/KI, dikerjakan langsung oleh ibu-ibu pengrajin Bakulan Wetan, Bantul sejak 2024. Untuk info pemesanan, hubungi WhatsApp 081310018877.";
+  if (/(pesan|order|beli|wa|whatsapp|kontak)/.test(q)) {
+    return `Anda dapat memesan Ready Stock maupun Custom Ukuran langsung melalui WhatsApp resmi Kenanga Batik di ${WHATSAPP_DISPLAY} (https://wa.me/6281310018877).`;
   }
 
   return [
@@ -441,12 +521,14 @@ export async function POST(request: Request) {
     message?: unknown;
     previousInteractionId?: unknown;
     currentPath?: unknown;
+    lang?: unknown;
   };
   try {
     body = (await request.json()) as {
       message?: unknown;
       previousInteractionId?: unknown;
       currentPath?: unknown;
+      lang?: unknown;
     };
   } catch {
     return NextResponse.json(
@@ -455,25 +537,30 @@ export async function POST(request: Request) {
     );
   }
 
+  const lang: Locale = body.lang === "en" ? "en" : "id";
   const rawMessage = typeof body.message === "string" ? body.message.trim() : "";
   if (!rawMessage) {
     return NextResponse.json(
-      { error: "Pesan tidak boleh kosong." },
+      { error: lang === "en" ? "Message cannot be empty." : "Pesan tidak boleh kosong." },
       { status: 400 }
     );
   }
   if (rawMessage.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json(
       {
-        error: `Pesan maksimal ${MAX_MESSAGE_LENGTH} karakter.`,
+        error:
+          lang === "en"
+            ? `Message max ${MAX_MESSAGE_LENGTH} characters.`
+            : `Pesan maksimal ${MAX_MESSAGE_LENGTH} karakter.`,
       },
       { status: 400 }
     );
   }
 
   const safePath = sanitizeCurrentPath(body.currentPath);
-  const explicitAction = detectExplicitAction(rawMessage);
-  const contextualInput = `[Halaman pengguna saat ini: ${safePath}]\n${rawMessage}`;
+  const explicitAction = detectExplicitAction(rawMessage, lang);
+  const contextualInput = `[Current page: ${safePath} | Reply language: ${lang.toUpperCase()}]\n${rawMessage}`;
+  const systemInstruction = getSystemInstruction(lang);
 
   const previousInteractionId =
     typeof body.previousInteractionId === "string" &&
@@ -485,8 +572,8 @@ export async function POST(request: Request) {
   if (!apiKey) {
     return NextResponse.json({
       reply: explicitAction
-        ? buildActionFallbackReply(explicitAction)
-        : buildFallbackReply(rawMessage),
+        ? buildActionFallbackReply(explicitAction, lang)
+        : buildFallbackReply(rawMessage, lang),
       source: "fallback" as const,
       interactionId: null,
       action: explicitAction,
@@ -508,7 +595,7 @@ export async function POST(request: Request) {
         {
           model: "gemini-helium",
           input: contextualInput,
-          system_instruction: SYSTEM_INSTRUCTION,
+          system_instruction: systemInstruction,
           generation_config: {
             thinking_level: "low",
             max_output_tokens: 320,
@@ -523,11 +610,13 @@ export async function POST(request: Request) {
       const heliumReply = heliumInteraction.output_text?.trim();
       if (heliumReply) {
         rememberInteractionModel(heliumInteraction.id, "gemini-helium");
-        const { cleanReply, action } = extractAction(heliumReply, rawMessage);
+        const { cleanReply, action } = extractAction(heliumReply, rawMessage, lang);
         return NextResponse.json({
           reply:
             cleanReply ||
-            (action ? buildActionFallbackReply(action) : buildFallbackReply(rawMessage)),
+            (action
+              ? buildActionFallbackReply(action, lang)
+              : buildFallbackReply(rawMessage, lang)),
           source: "gemini" as const,
           interactionId: heliumInteraction.id ?? null,
           action,
@@ -547,7 +636,7 @@ export async function POST(request: Request) {
       {
         model: "gemini-3.5-flash-lite",
         input: contextualInput,
-        system_instruction: SYSTEM_INSTRUCTION,
+        system_instruction: systemInstruction,
         generation_config: {
           thinking_level: "minimal",
           max_output_tokens: 320,
@@ -563,8 +652,8 @@ export async function POST(request: Request) {
     if (!replyText) {
       return NextResponse.json({
         reply: explicitAction
-          ? buildActionFallbackReply(explicitAction)
-          : buildFallbackReply(rawMessage),
+          ? buildActionFallbackReply(explicitAction, lang)
+          : buildFallbackReply(rawMessage, lang),
         source: "fallback" as const,
         interactionId: null,
         action: explicitAction,
@@ -572,11 +661,13 @@ export async function POST(request: Request) {
     }
 
     rememberInteractionModel(liteInteraction.id, "gemini-3.5-flash-lite");
-    const { cleanReply, action } = extractAction(replyText, rawMessage);
+    const { cleanReply, action } = extractAction(replyText, rawMessage, lang);
     return NextResponse.json({
       reply:
         cleanReply ||
-        (action ? buildActionFallbackReply(action) : buildFallbackReply(rawMessage)),
+        (action
+          ? buildActionFallbackReply(action, lang)
+          : buildFallbackReply(rawMessage, lang)),
       source: "gemini" as const,
       interactionId: liteInteraction.id ?? null,
       action,
@@ -585,8 +676,8 @@ export async function POST(request: Request) {
     console.error("[api/gemini] Falling back to offline FAQ:", error);
     return NextResponse.json({
       reply: explicitAction
-        ? buildActionFallbackReply(explicitAction)
-        : buildFallbackReply(rawMessage),
+        ? buildActionFallbackReply(explicitAction, lang)
+        : buildFallbackReply(rawMessage, lang),
       source: "fallback" as const,
       interactionId: null,
       action: explicitAction,

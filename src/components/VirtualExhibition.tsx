@@ -15,6 +15,8 @@ import {
 import { formatRupiah } from "@/lib/pricing";
 import type { CatalogProduct } from "@/lib/types";
 import { buildProductOrderUrl } from "@/lib/whatsapp";
+import { getLocalizedCategory, getLocalizedStockStatus } from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 import type { CameraPresetKey } from "./ExhibitionScene3D";
 import ScrollReveal from "./ScrollReveal";
 
@@ -37,26 +39,32 @@ const PAMERAN_PHOTOS = [
   {
     src: "/images/pameran/booth-utama-undagi.jpg",
     caption: "Booth Utama Kenanga Batik",
+    captionEn: "Kenanga Batik Main Booth",
   },
   {
     src: "/images/pameran/display-motif-merak.jpg",
     caption: "Display Motif Merak & Koleksi",
+    captionEn: "Merak Motif & Collection Display",
   },
   {
     src: "/images/pameran/suasana-booth-undagi.jpg",
     caption: "Suasana Pameran Undagi",
+    captionEn: "Pameran Undagi Atmosphere",
   },
   {
     src: "/images/pameran/pengunjung-pameran.jpg",
     caption: "Antusiasme Pengunjung",
+    captionEn: "Visitor Enthusiasm",
   },
   {
     src: "/images/pameran/interaksi-pengrajin.jpg",
     caption: "Cerita Langsung bersama Pengrajin",
+    captionEn: "Stories Directly with Artisans",
   },
   {
     src: "/images/pameran/etalase-kain-undagi.jpg",
     caption: "Etalase Kain Bakulan Wetan",
+    captionEn: "Bakulan Wetan Cloth Showcase",
   },
 ] as const;
 
@@ -71,10 +79,14 @@ const FEATURED_BOOTH_SLUGS = [
   "pelangi-kontemporer",
 ] as const;
 
-const CAMERA_BUTTONS: Array<{ key: CameraPresetKey; label: string }> = [
-  { key: "overview", label: "Tampak Depan Booth" },
-  { key: "rack", label: "Rak Kain Batik" },
-  { key: "table", label: "Meja & Dokumentasi" },
+const CAMERA_BUTTONS: Array<{
+  key: CameraPresetKey;
+  labelId: string;
+  labelEn: string;
+}> = [
+  { key: "overview", labelId: "Tampak Depan Booth", labelEn: "Front of Booth" },
+  { key: "rack", labelId: "Rak Kain Batik", labelEn: "Batik Cloth Rack" },
+  { key: "table", labelId: "Meja & Dokumentasi", labelEn: "Table & Archive" },
 ];
 
 interface VirtualExhibitionProps {
@@ -86,6 +98,8 @@ export default function VirtualExhibition({
   products,
   onInspectProduct,
 }: VirtualExhibitionProps) {
+  const { lang, dict } = useLanguage();
+  const isEn = lang === "en";
   const [mode, setMode] = useState<"3d" | "2d">("3d");
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetKey>("overview");
@@ -130,25 +144,23 @@ export default function VirtualExhibition({
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#dfd2c0]">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Pameran Undagi &bull; 25&ndash;30 November 2026</span>
+              <span>{dict.exhibitionHome.dateBadge}</span>
             </p>
             <h2
               id="pameran-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-tight text-[#fffbf4] sm:text-4xl lg:text-[2.75rem]"
             >
-              Pameran 3D Virtual Kenanga Batik
+              {dict.pameran.title}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-on-dark)]/80">
-              Replika virtual booth asli Kenanga Batik di Pameran Undagi. Putar
-              ruang, dekati rak gawangan, lalu klik lembar kain mana pun untuk
-              inspeksi detail motif hingga 2,5&times;.
+              {dict.pameran.desc}
             </p>
           </div>
 
           <div
             className="inline-flex w-fit items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1"
             role="tablist"
-            aria-label="Pilih mode galeri Pameran Undagi"
+            aria-label={isEn ? "Select exhibition display mode" : "Pilih mode galeri Pameran Undagi"}
           >
             <button
               type="button"
@@ -163,7 +175,7 @@ export default function VirtualExhibition({
               } disabled:cursor-not-allowed disabled:opacity-45`}
             >
               <Box className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Mode 3D Interaktif</span>
+              <span>{dict.pameran.mode3d}</span>
             </button>
             <button
               type="button"
@@ -177,16 +189,26 @@ export default function VirtualExhibition({
               }`}
             >
               <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Mode Galeri 2D</span>
+              <span>{dict.pameran.mode2d}</span>
             </button>
           </div>
         </ScrollReveal>
 
         {webglUnavailable && (
           <p className="mt-4 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs text-[#f6efe4]">
-            Perangkat atau browser Anda belum mendukung akselerasi WebGL. Anda
-            otomatis dialihkan ke <strong>Mode Galeri 2D</strong> agar tetap
-            nyaman menjelajahi foto asli Pameran Undagi.
+            {isEn ? (
+              <>
+                Your device or browser does not support WebGL acceleration. You have been
+                automatically switched to <strong>2D Gallery Mode</strong> to comfortably
+                browse authentic Pameran Undagi photos.
+              </>
+            ) : (
+              <>
+                Perangkat atau browser Anda belum mendukung akselerasi WebGL. Anda
+                otomatis dialihkan ke <strong>Mode Galeri 2D</strong> agar tetap
+                nyaman menjelajahi foto asli Pameran Undagi.
+              </>
+            )}
           </p>
         )}
 
@@ -212,17 +234,14 @@ export default function VirtualExhibition({
                         className={`h-3.5 w-3.5 ${active ? "text-[#7a0400]" : "text-[#dfd2c0]"}`}
                         aria-hidden="true"
                       />
-                      <span>{btn.label}</span>
+                      <span>{isEn ? btn.labelEn : btn.labelId}</span>
                     </button>
                   );
                 })}
               </div>
               <p className="inline-flex items-center gap-1.5 text-[11px] text-[#f6efe4]/65">
                 <Move3D className="h-3.5 w-3.5 text-[#dfd2c0]" aria-hidden="true" />
-                <span>
-                  Seret untuk putar &bull; Scroll untuk zoom &bull; Klik kain
-                  untuk detail
-                </span>
+                <span>{dict.pameran.hint}</span>
               </p>
             </div>
 
@@ -239,13 +258,14 @@ export default function VirtualExhibition({
 
               {/* Subtle bottom-left badge */}
               <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/20 bg-[#221410]/80 px-3 py-1 text-[11px] font-semibold text-[#f6efe4] backdrop-blur-sm">
-                Replika Booth Asli &bull; Pameran Undagi 2026
+                {isEn ? "Real Booth Replica • Pameran Undagi 2026" : "Replika Booth Asli • Pameran Undagi 2026"}
               </div>
 
               {/* Hover motif pill */}
               {hoveredLabel && (
                 <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/30 bg-[#221410]/90 px-4 py-1.5 text-xs font-semibold text-[#fffbf4] shadow-lg backdrop-blur-sm">
-                  Klik untuk detail: <span className="font-bold text-[#e5d8c8]">{hoveredLabel}</span>
+                  {isEn ? "Click for details:" : "Klik untuk detail:"}{" "}
+                  <span className="font-bold text-[#e5d8c8]">{hoveredLabel}</span>
                 </div>
               )}
             </div>
@@ -266,19 +286,20 @@ export default function VirtualExhibition({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#fffbf4]">
-                        Batik {selectedProduct.category}
+                        {getLocalizedCategory(selectedProduct.category, lang)}
                       </span>
                       <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#f6efe4]/85">
-                        {selectedProduct.stockStatus}
+                        {getLocalizedStockStatus(selectedProduct.stockStatus, lang)}
                       </span>
                     </div>
                     <h3 className="mt-1 truncate font-serif text-xl font-bold text-[#fffbf4]">
                       {selectedProduct.name}
                     </h3>
                     <p className="text-sm font-semibold text-[#e5d8c8]">
-                      Mulai {formatRupiah(selectedProduct.price)}{" "}
+                      {isEn ? "From " : "Mulai "}
+                      {formatRupiah(selectedProduct.price)}{" "}
                       <span className="text-xs font-normal text-[#f6efe4]/65">
-                        / lembar kain
+                        {isEn ? "/ sheet" : "/ lembar kain"}
                       </span>
                     </p>
                   </div>
@@ -291,16 +312,16 @@ export default function VirtualExhibition({
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#7a0400] px-5 py-2.5 text-xs font-semibold text-[#fffbf4] transition-colors hover:bg-[#930803]"
                   >
                     <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Inspeksi Zoom 2,5&times;</span>
+                    <span>{dict.lookbook.inspectMobile}</span>
                   </button>
                   <a
-                    href={buildProductOrderUrl(selectedProduct)}
+                    href={buildProductOrderUrl(selectedProduct, lang)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/5 px-5 py-2.5 text-xs font-semibold text-[#fffbf4] transition-colors hover:bg-white/15"
                   >
                     <MessageCircle className="h-3.5 w-3.5 text-[#dfd2c0]" aria-hidden="true" />
-                    <span>Pesan via WA</span>
+                    <span>{dict.pameran.ctaWa}</span>
                   </a>
                 </div>
               </div>
@@ -309,7 +330,7 @@ export default function VirtualExhibition({
             {/* Quick motif selector strip matching the 8 rack cloths */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#f6efe4]/60">
-                Di Rak Booth:
+                {isEn ? "On Booth Rack:" : "Di Rak Booth:"}
               </span>
               {boothRackProducts.map((item) => {
                 const active = item.slug === selectedSlug;
@@ -345,7 +366,7 @@ export default function VirtualExhibition({
                   <div className="relative aspect-[4/3] w-full overflow-hidden">
                     <Image
                       src={photo.src}
-                      alt={photo.caption}
+                      alt={isEn ? photo.captionEn : photo.caption}
                       fill
                       loading="lazy"
                       sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 380px"
@@ -353,7 +374,7 @@ export default function VirtualExhibition({
                     />
                   </div>
                   <figcaption className="px-4 py-3 text-xs font-semibold text-[var(--text-on-dark)]/90">
-                    {photo.caption}
+                    {isEn ? photo.captionEn : photo.caption}
                   </figcaption>
                 </figure>
               ))}
@@ -361,10 +382,14 @@ export default function VirtualExhibition({
 
             <div>
               <h3 className="font-serif text-xl font-bold text-[#fffbf4]">
-                8 Motif yang Dipajang di Rak Booth Pameran Undagi
+                {isEn
+                  ? "8 Motifs Displayed on the Pameran Undagi Booth Rack"
+                  : "8 Motif yang Dipajang di Rak Booth Pameran Undagi"}
               </h3>
               <p className="mt-1 text-xs text-[#f6efe4]/70">
-                Klik motif untuk langsung membuka Meja Inspeksi Zoom 2,5&times;.
+                {isEn
+                  ? "Click any motif to open the 2.5× Zoom Inspection Table."
+                  : "Klik motif untuk langsung membuka Meja Inspeksi Zoom 2,5×."}
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {boothRackProducts.map((item) => (

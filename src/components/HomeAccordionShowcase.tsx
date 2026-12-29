@@ -16,6 +16,8 @@ import {
 } from "framer-motion";
 import { ArrowLeft, ArrowRight, Eye, Layers, ZoomIn } from "lucide-react";
 import { formatRupiah } from "@/lib/pricing";
+import { getLocalizedCategory, getLocalizedProduct } from "@/lib/i18n";
+import { useLanguage } from "./LanguageProvider";
 import type { CatalogProduct } from "@/lib/types";
 import ScrollReveal from "./ScrollReveal";
 
@@ -30,36 +32,42 @@ const SHOWCASE_SLUGS = [
 
 const LOOKBOOK_MODELS: Record<
   string,
-  { imageUrl: string; label: string; objectPosition?: string }
+  { imageUrl: string; label: string; labelEn: string; objectPosition?: string }
 > = {
   "merak-kenanga": {
     imageUrl: "/images/lookbook/merak-kenanga-model.jpg",
     label: "Inspirasi Kebaya / Dress",
+    labelEn: "Kebaya / Dress Idea",
     objectPosition: "object-top",
   },
   parang: {
     imageUrl: "/images/lookbook/parang-model.jpg",
     label: "Inspirasi Kemeja Pria",
+    labelEn: "Men's Shirt Idea",
     objectPosition: "object-top",
   },
   "sekar-jagad": {
     imageUrl: "/images/lookbook/sekar-jagad-tas.jpg",
     label: "Inspirasi Tas Tote Batik",
+    labelEn: "Batik Tote Bag Idea",
     objectPosition: "object-center",
   },
   "kawung-emas-bantul": {
     imageUrl: "/images/lookbook/kawung-emas-taplak.jpg",
     label: "Inspirasi Taplak / Table Runner",
+    labelEn: "Table Runner Idea",
     objectPosition: "object-center",
   },
   "daun-kenanga-hijau": {
     imageUrl: "/images/lookbook/daun-kenanga-bantal.jpg",
     label: "Inspirasi Sarung Bantal Sofa",
+    labelEn: "Sofa Cushion Idea",
     objectPosition: "object-center",
   },
   "ceplok-marun-keraton": {
     imageUrl: "/images/lookbook/ceplok-marun-model.jpg",
     label: "Inspirasi Busana Formal",
+    labelEn: "Formal Attire Idea",
     objectPosition: "object-top",
   },
 };
@@ -108,7 +116,7 @@ function MustakaFinial({ active }: { active: boolean }) {
 
 interface JogloCurtainLayersProps {
   product: CatalogProduct;
-  lookbook?: { imageUrl: string; label: string; objectPosition?: string };
+  lookbook?: { imageUrl: string; label: string; labelEn: string; objectPosition?: string };
   isActive: boolean;
   showRawFabric: boolean;
   openFraction: number;
@@ -266,6 +274,7 @@ export default function HomeAccordionShowcase({
   products,
   onInspectProduct,
 }: HomeAccordionShowcaseProps) {
+  const { lang, dict } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
   const [showRawFabric, setShowRawFabric] = useState(false);
   const prefersReduced = Boolean(useReducedMotion());
@@ -372,37 +381,31 @@ export default function HomeAccordionShowcase({
         <ScrollReveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Koleksi Pilihan &bull; 6 Jendela Tirai &amp; Lookbook
+              {dict.lookbook.eyebrow}
             </p>
             <h2
               id="showcase-heading"
               className="mt-1.5 font-serif text-3xl font-bold leading-[1.12] text-[var(--text-primary)] sm:text-4xl lg:text-[2.9rem]"
             >
-              Enam Motif.{" "}
+              {dict.lookbook.titleLead}{" "}
               <em className="font-serif italic font-semibold text-[var(--brand-primary)]">
-                Satu Warisan.
+                {dict.lookbook.titleItalic}
               </em>
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-3.5 lg:max-w-md lg:items-end lg:text-right">
             <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-              <span className="lg:hidden">
-                Gulir untuk menyibak tirai batik, lalu geser kartu untuk ragam
-                inspirasi kreasi kain.
-              </span>
-              <span className="hidden lg:inline">
-                Gulir halaman untuk menyibak tirai batik secara perlahan, lalu
-                arahkan kursor atau klik bingkai Joglo untuk ragam inspirasi
-                kreasi &mdash; busana, tas jinjing, taplak meja, hingga dekorasi
-                rumah.
-              </span>
+              <span className="lg:hidden">{dict.lookbook.descMobile}</span>
+              <span className="hidden lg:inline">{dict.lookbook.descDesktop}</span>
             </p>
             <Link
               href="/koleksi"
               className="group inline-flex w-fit items-center gap-2 rounded-full bg-[var(--brand-primary)] px-6 py-2.5 text-sm font-bold text-[#fffbf4] shadow-[0_6px_18px_-6px_rgba(122,4,0,0.45)] transition-all hover:brightness-110"
             >
-              <span>Lihat Semua {products.length} Motif</span>
+              <span>
+                {dict.lookbook.viewAllPrefix} {products.length} {dict.lookbook.viewAllSuffix}
+              </span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden="true"
@@ -503,11 +506,11 @@ export default function HomeAccordionShowcase({
                                 <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-[#221410]/82 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.09em] text-[#fffbf4] shadow-sm backdrop-blur-sm">
                                   <span>0{idx + 1}</span>
                                   <span className="opacity-45">&bull;</span>
-                                  <span>Batik {product.category}</span>
+                                  <span>{getLocalizedCategory(product.category, lang)}</span>
                                   <span className="opacity-45">&bull;</span>
                                   <span className="text-[#dfd2c0]">
                                     {showingModel
-                                      ? "Inspirasi Kreasi"
+                                      ? dict.lookbook.badgeLookbook
                                       : product.stockStatus}
                                   </span>
                                 </div>
@@ -527,7 +530,7 @@ export default function HomeAccordionShowcase({
                                           className="h-3 w-3 text-[#7a0400]"
                                           aria-hidden="true"
                                         />
-                                        <span>Lihat Kain Asli</span>
+                                        <span>{dict.lookbook.viewRaw}</span>
                                       </>
                                     ) : (
                                       <>
@@ -535,7 +538,7 @@ export default function HomeAccordionShowcase({
                                           className="h-3 w-3 text-[#7a0400]"
                                           aria-hidden="true"
                                         />
-                                        <span>Lihat Inspirasi</span>
+                                        <span>{dict.lookbook.viewLookbook}</span>
                                       </>
                                     )}
                                   </button>
@@ -550,12 +553,11 @@ export default function HomeAccordionShowcase({
                                   </h3>
                                   <p className="mt-0.5 line-clamp-1 text-xs text-[#dfd2c0]">
                                     {showingModel && lookbook
-                                      ? `${lookbook.label} — inspirasi penerapan kain asli.`
-                                      : product.description}
+                                      ? `${lang === "en" ? lookbook.labelEn : lookbook.label} — ${dict.lookbook.inspirationSuffix}`
+                                      : getLocalizedProduct(product, lang).description}
                                   </p>
                                   <p className="mt-1 text-[11px] font-medium text-[#dfd2c0]/80">
-                                    Dijual berupa kain lembaran (2 m &ndash; 2,5
-                                    m &amp; custom)
+                                    {dict.lookbook.sheetNote}
                                   </p>
                                 </div>
 
@@ -575,7 +577,7 @@ export default function HomeAccordionShowcase({
                                       className="h-3.5 w-3.5 text-[#7a0400]"
                                       aria-hidden="true"
                                     />
-                                    <span>Inspeksi 2,5&times;</span>
+                                    <span>{dict.lookbook.inspectShort}</span>
                                   </button>
                                 </div>
                               </div>
@@ -608,8 +610,8 @@ export default function HomeAccordionShowcase({
                     </span>
                   </div>
                   <p className="mt-0.5 truncate pl-5 text-[11px] font-medium text-[#6b5548]">
-                    {isActive ? `Batik ${product.category}` : product.category}{" "}
-                    &middot; {Math.round(product.price / 1000)}rb
+                    {getLocalizedCategory(product.category, lang)}{" "}
+                    &middot; {Math.round(product.price / 1000)}{lang === "en" ? "k" : "rb"}
                   </p>
                 </div>
               </article>
@@ -759,7 +761,7 @@ export default function HomeAccordionShowcase({
                                         : "text-[#dfd2c0]"
                                     }`}
                                   >
-                                    Kreasi
+                                    {dict.lookbook.tabLookbook}
                                   </button>
                                   <button
                                     type="button"
@@ -774,7 +776,7 @@ export default function HomeAccordionShowcase({
                                         : "text-[#dfd2c0]"
                                     }`}
                                   >
-                                    Kain Asli
+                                    {dict.lookbook.tabRaw}
                                   </button>
                                 </div>
 
@@ -790,7 +792,7 @@ export default function HomeAccordionShowcase({
                                     className="h-3.5 w-3.5 text-[#7a0400]"
                                     aria-hidden="true"
                                   />
-                                  <span>Inspeksi Zoom 2,5&times;</span>
+                                  <span>{dict.lookbook.inspectMobile}</span>
                                 </button>
                               </div>
                             </JogloCurtainLayers>
@@ -820,8 +822,10 @@ export default function HomeAccordionShowcase({
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#7a0400]">
-                      0{activeIndex + 1} &bull; {activeItem.category} &bull;{" "}
-                      {activeItem.stockStatus}
+                      0{activeIndex + 1} &bull; {getLocalizedCategory(activeItem.category, lang)} &bull;{" "}
+                      {lang === "en" && activeItem.stockStatus === "Custom Ukuran"
+                        ? "Custom Length"
+                        : activeItem.stockStatus}
                     </p>
                     <h3 className="mt-0.5 font-serif text-[1.45rem] font-bold leading-snug text-[#221410] sm:text-2xl">
                       {activeItem.name}
@@ -832,19 +836,18 @@ export default function HomeAccordionShowcase({
                       {formatRupiah(activeItem.price)}
                     </p>
                     <p className="text-[11px] font-medium text-[#6b5548]">
-                      / lembar
+                      {dict.lookbook.perSheet}
                     </p>
                   </div>
                 </div>
 
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#5f4a3e]">
                   {activeLookbook && !showRawFabric
-                    ? `${activeLookbook.label} — ${activeItem.description}`
-                    : activeItem.description}
+                    ? `${lang === "en" ? activeLookbook.labelEn : activeLookbook.label} — ${getLocalizedProduct(activeItem, lang).description}`
+                    : getLocalizedProduct(activeItem, lang).description}
                 </p>
                 <p className="mt-1.5 text-[11px] font-medium text-[#6b5548]">
-                  Inspirasi kreasi &bull; Dijual berupa kain lembaran (2 m
-                  &ndash; 2,5 m &amp; custom)
+                  {dict.lookbook.badgeLookbook} &bull; {dict.lookbook.sheetNote}
                 </p>
               </motion.div>
             </AnimatePresence>
@@ -855,7 +858,7 @@ export default function HomeAccordionShowcase({
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Motif sebelumnya"
+              aria-label={dict.lookbook.prevAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#2a1812]/20 bg-[#fffbf4] text-[#221410] shadow-sm transition-colors hover:border-[#7a0400]/50 hover:text-[#7a0400] active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
