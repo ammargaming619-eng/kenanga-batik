@@ -677,13 +677,15 @@ export default function StorySection() {
     "Halo Kenanga Batik, saya tertarik untuk berkunjung ke sanggar RT 07 Bakulan Wetan dan melihat proses membatik langsung. Mohon informasi jadwal kunjungan. Terima kasih!"
   );
 
-  // Duplicate step items for seamless left-to-right marquee looping
-  const marqueeItems = prefersReduced
-    ? CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-a` }))
+  // Duplicate 2 sets per half (8 cards × 2 halves = 16 cards) so wide 1440px–2560px screens
+  // have zero right-side whitespace at every frame of the seamless -50% → 0% loop.
+  const singleHalfItems = prefersReduced
+    ? CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-r` }))
     : [
-        ...CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-a` })),
-        ...CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-b` })),
+        ...CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-1` })),
+        ...CRAFT_STAGES.map((item) => ({ ...item, dupKey: `${item.step}-2` })),
       ];
+  const marqueeHalves = prefersReduced ? [0] : [0, 1];
 
   return (
     <section
@@ -865,52 +867,65 @@ export default function StorySection() {
           {/* Soft warm-paper side fade masks */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-8 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent sm:w-20"
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-6 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent sm:w-14"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent sm:w-20"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-6 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent sm:w-14"
           />
 
-          <div className="craft-marquee-track gap-4 py-2 sm:gap-5">
-            {marqueeItems.map((stage) => (
-              <button
-                key={stage.dupKey}
-                type="button"
-                onClick={() => handleStageClick(stage.targetCategory)}
-                className="group relative aspect-[16/10] w-[270px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[#221410] text-left shadow-[0_10px_24px_-12px_rgba(34,20,16,0.32)] transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c88a3b] sm:w-[300px] lg:w-[330px]"
-                aria-label={`Lihat dokumentasi ${stage.title}`}
+          <div className="craft-marquee-track py-2">
+            {marqueeHalves.map((halfIdx) => (
+              <div
+                key={`half-${halfIdx}`}
+                aria-hidden={halfIdx === 1 ? true : undefined}
+                className={
+                  prefersReduced
+                    ? "flex w-full flex-wrap justify-center gap-4 px-5 sm:gap-5"
+                    : "flex shrink-0 gap-4 pr-4 sm:gap-5 sm:pr-5"
+                }
               >
-                <Image
-                  src={stage.imageUrl}
-                  alt={stage.title}
-                  fill
-                  sizes="(max-width: 640px) 270px, 330px"
-                  className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
-                />
+                {singleHalfItems.map((stage) => (
+                  <button
+                    key={`${halfIdx}-${stage.dupKey}`}
+                    type="button"
+                    tabIndex={halfIdx === 1 ? -1 : undefined}
+                    onClick={() => handleStageClick(stage.targetCategory)}
+                    className="group relative aspect-[16/10] w-[270px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[#221410] text-left shadow-[0_10px_24px_-12px_rgba(34,20,16,0.32)] transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c88a3b] sm:w-[300px] lg:w-[330px]"
+                    aria-label={`Lihat dokumentasi ${stage.title}`}
+                  >
+                    <Image
+                      src={stage.imageUrl}
+                      alt={stage.title}
+                      fill
+                      sizes="(max-width: 640px) 270px, 330px"
+                      className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
 
-                {/* Bottom contrast scrim only for crisp white label legibility */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#160b07]/88 via-[#160b07]/22 to-transparent"
-                />
+                    {/* Bottom contrast scrim only for crisp white label legibility */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#160b07]/88 via-[#160b07]/22 to-transparent"
+                    />
 
-                {/* Authentic Batik Tumpal Right Edge Strip (Image 3) */}
-                <BatikTumpalEdge src={stage.batikEdgeUrl} />
+                    {/* Authentic Batik Tumpal Right Edge Strip (Image 3) */}
+                    <BatikTumpalEdge src={stage.batikEdgeUrl} />
 
-                {/* Number & Title */}
-                <div className="relative z-10 flex h-full flex-col justify-end p-4 pr-10 sm:p-5 sm:pr-11">
-                  <span className="font-serif text-3xl font-light leading-none text-[#f4eadb] sm:text-[2.2rem]">
-                    {stage.step}
-                  </span>
-                  <span className="mt-1 font-serif text-sm font-bold leading-snug text-[#fffbf4] sm:text-base">
-                    {stage.title}
-                  </span>
-                  <span className="text-[11px] font-medium text-[#e7d4b7]">
-                    {stage.subtitle}
-                  </span>
-                </div>
-              </button>
+                    {/* Number & Title */}
+                    <div className="relative z-10 flex h-full flex-col justify-end p-4 pr-10 sm:p-5 sm:pr-11">
+                      <span className="font-serif text-3xl font-light leading-none text-[#f4eadb] sm:text-[2.2rem]">
+                        {stage.step}
+                      </span>
+                      <span className="mt-1 font-serif text-sm font-bold leading-snug text-[#fffbf4] sm:text-base">
+                        {stage.title}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#e7d4b7]">
+                        {stage.subtitle}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
         </div>

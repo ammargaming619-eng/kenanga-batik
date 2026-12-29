@@ -319,7 +319,7 @@ body {
 .craft-marquee-track {
   display: flex;
   width: max-content;
-  animation: craft-marquee-ltr 32s linear infinite;
+  animation: craft-marquee-ltr 58s linear infinite;
   will-change: transform;
 }
 
