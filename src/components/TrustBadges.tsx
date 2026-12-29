@@ -35,7 +35,7 @@ const RIBBON_ITEMS: readonly RibbonItem[] = [
     italic: true,
   },
   {
-    label: "Custom 2m · 2,25m · 2,5m",
+    label: "Gambar Motif Custom Langsung",
     href: "/custom",
   },
   {
@@ -73,29 +73,23 @@ function JavaneseDiamond() {
   );
 }
 
-function TumpalEdge({ position }: { position: "top" | "bottom" }) {
-  const patternId =
-    position === "top" ? "trust-tumpal-top" : "trust-tumpal-bottom";
-  const bgClass =
-    position === "top"
-      ? "bg-[var(--bg-canvas)] -mb-px"
-      : "bg-[var(--bg-surface)] -mt-px";
-  const points = position === "top" ? "0,10 11,1 22,10" : "0,0 11,9 22,0";
-  const linePoints = position === "top" ? "0,9.5 11,1 22,9.5" : "0,0.5 11,9 22,0.5";
-
+function TumpalTopEdge() {
   return (
-    <div className={`w-full overflow-hidden ${bgClass}`} aria-hidden="true">
+    <div
+      className="-mb-px w-full overflow-hidden bg-[var(--bg-canvas)]"
+      aria-hidden="true"
+    >
       <svg className="block h-[10px] w-full" width="100%" height="10">
         <defs>
           <pattern
-            id={patternId}
+            id="trust-tumpal-top"
             width="22"
             height="10"
             patternUnits="userSpaceOnUse"
           >
-            <polygon points={points} fill="var(--bg-dark-section)" />
+            <polygon points="0,10 11,1 22,10" fill="var(--bg-dark-section)" />
             <polyline
-              points={linePoints}
+              points="0,9.5 11,1 22,9.5"
               fill="none"
               stroke="#d4a563"
               strokeOpacity="0.45"
@@ -103,7 +97,7 @@ function TumpalEdge({ position }: { position: "top" | "bottom" }) {
             />
           </pattern>
         </defs>
-        <rect width="100%" height="10" fill={`url(#${patternId})`} />
+        <rect width="100%" height="10" fill="url(#trust-tumpal-top)" />
       </svg>
     </div>
   );
@@ -162,10 +156,10 @@ export default function TrustBadges() {
       className="relative w-full overflow-hidden text-[var(--text-on-dark)]"
     >
       {/* Zigzag Tumpal Top Edge (seamless transition from Hero canvas) */}
-      <TumpalEdge position="top" />
+      <TumpalTopEdge />
 
       {/* Single-Row Opsi 1 Heritage Ribbon with Authentic Swatches */}
-      <div className="relative overflow-hidden bg-[var(--bg-dark-section)] py-3">
+      <div className="relative overflow-hidden border-b border-[#d4a563]/25 bg-[var(--bg-dark-section)] py-3">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[var(--bg-dark-section)] to-transparent sm:w-24"
@@ -187,9 +181,6 @@ export default function TrustBadges() {
           </div>
         </div>
       </div>
-
-      {/* Zigzag Tumpal Bottom Edge (seamless transition into Band 2 surface) */}
-      <TumpalEdge position="bottom" />
     </div>
   );
 }
