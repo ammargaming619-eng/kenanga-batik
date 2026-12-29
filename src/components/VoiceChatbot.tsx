@@ -250,6 +250,16 @@ export default function VoiceChatbot({
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(min-width: 640px)");
+    const update = () => setIsDesktop(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -968,12 +978,12 @@ export default function VoiceChatbot({
       <AnimatePresence>
         {open && (
           <div
-            className="fixed inset-0 z-[60] flex justify-end"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:items-stretch sm:justify-end sm:p-0"
             role="dialog"
             aria-modal="true"
             aria-label="Si Canting — Pemandu Suara & Chat Kenanga Batik"
           >
-          {/* Soft dimmed backdrop (click to close) */}
+          {/* Soft dimmed backdrop (frosted blur on mobile modal, subtle on desktop drawer) */}
           <motion.button
             type="button"
             aria-label="Tutup panel Si Canting"
@@ -982,20 +992,38 @@ export default function VoiceChatbot({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0 : 0.22 }}
-            className="absolute inset-0 cursor-pointer bg-[#1a0d0a]/45 backdrop-blur-[2px]"
+            className="absolute inset-0 cursor-pointer bg-[#1a0d0a]/55 backdrop-blur-md sm:bg-[#1a0d0a]/45 sm:backdrop-blur-[2px]"
           />
 
-          {/* Full-Height Right-Side Slide-Over Atelier Drawer */}
+          {/* Centered Floating Rounded Modal (Mobile) / Right-Side Slide-Over Drawer (Desktop) */}
           <motion.aside
-            initial={prefersReduced ? { x: 0 } : { x: "100%" }}
-            animate={{ x: 0 }}
-            exit={prefersReduced ? { opacity: 0 } : { x: "100%" }}
+            initial={
+              prefersReduced
+                ? { opacity: 1 }
+                : isDesktop
+                ? { x: "100%" }
+                : { opacity: 0, scale: 0.94, y: 16 }
+            }
+            animate={
+              prefersReduced
+                ? { opacity: 1 }
+                : isDesktop
+                ? { x: 0 }
+                : { opacity: 1, scale: 1, y: 0 }
+            }
+            exit={
+              prefersReduced
+                ? { opacity: 0 }
+                : isDesktop
+                ? { x: "100%" }
+                : { opacity: 0, scale: 0.94, y: 16 }
+            }
             transition={
               prefersReduced
                 ? { duration: 0 }
                 : { type: "spring", stiffness: 280, damping: 32, mass: 0.9 }
             }
-            className="relative z-10 flex h-full w-full max-w-[420px] flex-col border-l-[1.5px] border-[#c88a3b]/75 bg-[#fbf7f0] text-[#2b1814] shadow-[-24px_0_64px_-16px_rgba(26,13,10,0.45)]"
+            className="relative z-10 flex h-[min(82dvh,640px)] w-full max-w-[360px] flex-col overflow-hidden rounded-3xl border-[1.5px] border-[#c88a3b]/80 bg-[#fbf7f0] text-[#2b1814] shadow-[0_24px_64px_-12px_rgba(26,13,10,0.6)] sm:h-full sm:max-w-[420px] sm:rounded-none sm:border-y-0 sm:border-r-0 sm:border-l-[1.5px] sm:border-[#c88a3b]/75 sm:shadow-[-24px_0_64px_-16px_rgba(26,13,10,0.45)]"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#c88a3b]/40 bg-gradient-to-r from-[#2b1814] via-[#3a1914] to-[#4a1812] px-4 py-3.5 text-[#fbf7f0]">
@@ -1145,10 +1173,10 @@ export default function VoiceChatbot({
 
             {mode === "voice" ? (
               /* TAB 1: Centered Hero Mic Stage */
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-between bg-[#f2e8da] px-5 pb-5 pt-4">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-between bg-[#f2e8da] px-4 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4">
                 {/* Top Mascot Header + Status Label */}
                 <div className="flex shrink-0 flex-col items-center gap-1">
-                  <div className="drop-shadow-[0_10px_18px_rgba(43,24,20,0.18)]">
+                  <div className="origin-center scale-90 drop-shadow-[0_10px_18px_rgba(43,24,20,0.18)] sm:scale-100">
                     <SiCantingMascot mood={voiceStageMood} variant="full" size={92} />
                   </div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6e1412]">
@@ -1165,8 +1193,8 @@ export default function VoiceChatbot({
                 </div>
 
                 {/* CENTER HERO MICROPHONE ORB */}
-                <div className="flex flex-1 flex-col items-center justify-center gap-3.5 py-2">
-                  <div className="relative flex h-36 w-36 items-center justify-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-1 sm:gap-3.5 sm:py-2">
+                  <div className="relative flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36">
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-0 rounded-full border ${
@@ -1189,12 +1217,12 @@ export default function VoiceChatbot({
                         type="button"
                         onClick={stopSpeaking}
                         aria-label="Hentikan suara Si Canting"
-                        className="relative z-10 flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-[#2b1814] text-[#fffbf4] shadow-[0_16px_32px_-8px_rgba(43,24,20,0.65)] ring-[6px] ring-[#c88a3b]/30 transition-transform hover:scale-105 active:scale-95"
+                        className="relative z-10 flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#2b1814] text-[#fffbf4] shadow-[0_16px_32px_-8px_rgba(43,24,20,0.65)] ring-[6px] ring-[#c88a3b]/30 transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24"
                       >
                         {isPreparingVoice ? (
-                          <Loader2 className="h-9 w-9 animate-spin" aria-hidden="true" />
+                          <Loader2 className="h-8 w-8 animate-spin sm:h-9 sm:w-9" aria-hidden="true" />
                         ) : (
-                          <Square className="h-8 w-8 fill-current" aria-hidden="true" />
+                          <Square className="h-7 w-7 fill-current sm:h-8 sm:w-8" aria-hidden="true" />
                         )}
                       </button>
                     ) : (
@@ -1205,16 +1233,16 @@ export default function VoiceChatbot({
                         aria-label={
                           isListening ? "Selesai bicara" : "Ketuk untuk bicara"
                         }
-                        className={`relative z-10 flex h-24 w-24 cursor-pointer items-center justify-center rounded-full transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        className={`relative z-10 flex h-20 w-20 cursor-pointer items-center justify-center rounded-full transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-24 sm:w-24 ${
                           isListening
                             ? "animate-pulse bg-[#2b1814] text-[#e2ba7c] shadow-[0_16px_32px_-8px_rgba(43,24,20,0.65)] ring-[6px] ring-[#6e1412]/40"
                             : "bg-[#6e1412] text-[#fffbf4] shadow-[0_16px_32px_-8px_rgba(110,20,18,0.55)] ring-[6px] ring-[#c88a3b]/25 hover:scale-105 hover:bg-[#7d1916]"
                         }`}
                       >
                         {voiceSupported ? (
-                          <Mic className="h-10 w-10" aria-hidden="true" />
+                          <Mic className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
                         ) : (
-                          <MicOff className="h-9 w-9" aria-hidden="true" />
+                          <MicOff className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden="true" />
                         )}
                       </button>
                     )}
@@ -1234,7 +1262,7 @@ export default function VoiceChatbot({
                 </div>
 
                 {/* Compact Live Transcript / Reply Card (White Surface for Contrast) */}
-                <div className="w-full max-h-[155px] overflow-y-auto rounded-2xl border border-[#decbb0] bg-[#ffffff] px-4 py-3 text-center shadow-[0_2px_10px_rgba(43,24,20,0.06)]">
+                <div className="w-full max-h-[120px] overflow-y-auto rounded-2xl border border-[#decbb0] bg-[#ffffff] px-4 py-3 text-center shadow-[0_2px_10px_rgba(43,24,20,0.06)] sm:max-h-[155px]">
                   <p className="whitespace-pre-line text-[12.5px] leading-relaxed text-[#2b1814]">
                     {isListening
                       ? interimTranscript ||
@@ -1257,7 +1285,7 @@ export default function VoiceChatbot({
                 </div>
 
                 {/* Quick Voice Topic Chips */}
-                <div className="mt-3 flex w-full flex-wrap justify-center gap-1.5">
+                <div className="mt-2.5 flex w-full flex-wrap justify-center gap-1.5 sm:mt-3">
                   {VOICE_TOPICS.map((topic) => {
                     const isTourChip = topic === "Tur Otomatis Web";
                     return (
