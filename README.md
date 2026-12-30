@@ -276,28 +276,29 @@ flowchart TB
 
 ```text
 kenanga-batik/
-├── .env.example                 # Template environment variable (tanpa kunci rahasia)
+├── .env.example                 # Template env variable (tanpa API key)
 ├── next.config.ts               # Konfigurasi Next.js
 ├── package.json                 # Daftar dependensi & skrip build
+├── tsconfig.json                # Konfigurasi TypeScript
 ├── public/
-│   ├── images/                  # Logo resmi, 26 foto produk asli, dokumentasi pameran/produksi, lookbook
-│   └── videos/                  # Video dokumentasi sanggar (termasuk ngelorot) & suasana Pameran Undagi
+│   ├── images/                  # Logo, 26 foto produk, pameran & lookbook
+│   └── videos/                  # 4 video sanggar (ngelorot & Undagi)
 └── src/
     ├── app/
-    │   ├── api/gemini/route.ts  # Proxy server aman untuk Si Canting AI (+ graceful fallback)
-    │   ├── api/tts/route.ts     # Proxy server Studio TTS dwibahasa (id-ID / en-US)
-    │   ├── custom/page.tsx      # Studio Desain Batik Custom & Kalkulator Harga
-    │   ├── jejak/page.tsx       # Peta Interaktif DIY & Linimasa Sejarah
-    │   ├── koleksi/page.tsx     # Katalog 26 Motif & Meja Inspeksi Kain
-    │   ├── pameran-3d/page.tsx  # Pameran 3D Virtual & Fallback Mode 2D
+    │   ├── api/gemini/route.ts  # Proxy aman Si Canting AI (+ fallback)
+    │   ├── api/tts/route.ts     # Proxy Studio TTS dwibahasa (ID / EN)
+    │   ├── custom/page.tsx      # Studio Batik Custom & Kalkulator
+    │   ├── jejak/page.tsx       # Peta DIY & Linimasa Sejarah
+    │   ├── koleksi/page.tsx     # Katalog 26 Motif & Meja Inspeksi
+    │   ├── pameran-3d/page.tsx  # Pameran 3D Virtual & Mode Galeri 2D
     │   ├── pengrajin/page.tsx   # Jurnal Dokumenter Pengrajin
     │   ├── globals.css          # Sistem desain & semantic CSS tokens
-    │   ├── layout.tsx           # Metadata SEO/Open Graph, font, Language & Assistant Provider
+    │   ├── layout.tsx           # SEO/OG, font, Language & AI Provider
     │   └── page.tsx             # Beranda editorial
-    ├── components/              # Komponen UI, 3D booth & gawangan, canvas studio, & Si Canting
-    ├── data/                    # Data statis lokal (26 motif produk & peta DIY)
-    ├── lib/                     # Harga resmi (pricing.ts), WA (whatsapp.ts), i18n.ts, & loupe
-    └── locales/                 # Kamus dwibahasa (id.json, en.json, products-en.json)
+    ├── components/              # Komponen UI, 3D, studio, & Si Canting
+    ├── data/                    # Data lokal (products.json & peta DIY)
+    ├── lib/                     # pricing.ts, whatsapp.ts, i18n, loupe
+    └── locales/                 # Kamus ID/EN (id, en, products-en)
 ```
 
 ---
