@@ -977,7 +977,7 @@ export default function StorySection() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#9a6523]">
-                  {isEn ? "MSME Founder" : "Penggerak UMKM"}
+                  {isEn ? "Founder" : "Penggerak UMKM"}
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#efe4d2] px-2 py-0.5 text-[10px] font-bold text-[#221410]">
                   <ShieldCheck className="h-2.5 w-2.5 text-[#7a0400]" aria-hidden="true" />

@@ -360,11 +360,6 @@ body {
   will-change: transform;
 }
 
-.craft-marquee-wrapper:hover .craft-marquee-track,
-.craft-marquee-wrapper:focus-within .craft-marquee-track {
-  animation-play-state: paused;
-}
-
 .undagi-backdrop-marquee {
   display: flex;
   width: max-content;
