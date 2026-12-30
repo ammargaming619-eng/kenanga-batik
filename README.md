@@ -53,21 +53,26 @@
 
 - **Awal Berdiri (2024):** Berawal dari program penyuluhan Seni Kriya Batik oleh **ISI Yogyakarta** di Dusun Bakulan Wetan yang berlangsung selama sekitar 2 bulan (12 kali pertemuan) di bawah bimbingan Dr. Arif Suharson, M.Sn.
 - **Pengembangan Berkelanjutan (PISN 2026):** Antusiasme tinggi warga mendorong pengajuan program **PISN (Program Inovasi Seni Nusantara)** ke Kementerian Pendidikan Tinggi, Sains, dan Teknologi yang didanai untuk periode Mei–November 2026, melibatkan Dr. Sugeng Wardoyo, M.Sn., Dr. Arif Suharson, M.Sn., dan Riza Septriani Dewi, M.Des., serta pengembangan bersama tokoh sanggar Sigit Prasetyo Wibowo.
+- **Inovasi Dua Jenis Cap:** Menggunakan **cap tembaga** dan **cap kertas buatan sendiri** — pilihan cap kertas lebih ekonomis serta membuka ruang inovasi motif yang jauh lebih beragam untuk seri Cap & Kombinasi.
 - **Rekam Jejak Pameran:** Telah berpartisipasi dalam **Pameran Undagi (25–30 November 2026)** di Yogyakarta.
 - **Legalitas Usaha:** Resmi terdaftar **NIB** dan **HKI (Surat Pencatatan Ciptaan)** — ditampilkan secara aman sebagai *Trust Badge* teks & ikon di website (tanpa memublikasikan dokumen PDF pribadi di repositori publik).
 - **Fokus Produk:** Kenanga Batik menjual **kain batik lembaran berdasarkan panjang** (`2 m`, `2,25 m`, `2,5 m`, dan *custom* panjang) untuk acara formal/kondangan maupun harian/ngampus — **bukan** pakaian jadi ukuran `S/M/L/XL`.
 
-### 5 Masalah Nyata UMKM & Solusi Digital
+### 6 Masalah Nyata UMKM & Solusi Digital
 
-Berdasarkan hasil wawancara langsung dengan pihak UMKM Kenanga Batik, website ini dirancang untuk menjawab lima kendala utama:
+> [!IMPORTANT]
+> **Temuan Inti Wawancara UMKM:** **100% alasan calon pembeli ragu membeli batik secara online** adalah karena tidak bisa melihat warna asli, ketajaman garis malam, dan detail *isen-isen* kain secara langsung — ditambah **waktu produksi pengrajin yang terpotong** karena pemilik harus membalas chat, mengirim 26 foto motif satu per satu, dan menghitung estimasi harga kain per meter secara manual di WhatsApp.
 
-| # | Masalah Nyata UMKM | Solusi di `kenanga-batik-web` |
-| :-: | :--- | :--- |
-| 1 | Pembeli kesulitan melihat semua motif sekaligus | Katalog digital **26 motif asli HD** (`/koleksi`) dengan filter teknik (`Tulis`, `Cap`, `Kombinasi`) & pencarian instan |
-| 2 | Pemilik harus mengirim foto & daftar harga satu per satu di WhatsApp | **Kalkulator ukuran kain** + tombol pesan otomatis ke WhatsApp `081310018877` lengkap dengan motif, teknik, panjang, jumlah, dan estimasi harga |
-| 3 | Belum memiliki media promosi digital resmi yang rapi | Website multi-halaman responsif dengan **metadata Open Graph** siap dibagikan di WhatsApp & media sosial |
-| 4 | Calon pembeli luar daerah belum mengenal proses & cerita pengrajin | Halaman **Akar & Jejak** (`/jejak`) + **Jurnal Dokumenter Pengrajin** (`/pengrajin`) berisi 20 foto & video dokumentasi asli |
-| 5 | **100% alasan pembeli ragu beli online:** belum bisa melihat warna & detail motif asli kain | **Optical Loupe Zoom 2,5×/4× (*Meja Inspeksi Kain*)** + **Pameran 3D Virtual Replika Booth Undagi (`/pameran-3d`)** |
+Website `kenanga-batik-web` tidak dibuat sekadar sebagai brosur digital, melainkan dirancang langsung dari akar masalah nyata tersebut:
+
+| # | Masalah Nyata & Dampak ke UMKM | Solusi Digital di `kenanga-batik-web` | Manfaat bagi UMKM |
+| :-: | :--- | :--- | :--- |
+| **1** | **Keraguan tinggi saat beli kain online *(100% hambatan utama)***<br>Pembeli takut warna foto menipu, tidak bisa melihat kehalusan *isen-isen* & garis malam, serta **bingung membayangkan kain lembaran saat sudah dijahit** — berujung batal beli. | **Foto Asli 0% Filter CSS**, **Optical Loupe Zoom 2,5×/4×** (*Meja Inspeksi*), **Gawangan 3D**, serta **Lookbook Tirai Joglo** (inspirasi busana, tas tote, taplak meja, sarung bantal + tombol *Lihat Kain Asli*). | Pembeli yakin dengan kualitas asli kain & membayangkan hasil akhirnya sebelum memesan. |
+| **2** | **Penjualan kain per panjang rawan salah paham & balas chat melelahkan**<br>Kenanga Batik menjual kain lembaran (`2 m / 2,25 m / 2,5 m / custom`), bukan baju jadi `S/M/L/XL`. Pemilik harus mengirim foto satu per satu dan menghitung manual beda harga **Cap (tembaga & cap kertas buatan sendiri)**, **Kombinasi**, dan **Tulis**. | **Katalog 26 Motif HD (`/koleksi`)** dengan filter teknik/stok & pencarian instan + **Kalkulator Harga Resmi (`/custom` & Beranda)** yang otomatis menyusun pesan order lengkap ke WhatsApp `081310018877`. | Hemat waktu balas chat, minim salah hitung ukuran/harga, dan order masuk lebih siap diproses. |
+| **3** | **Komunikasi pesanan motif custom sulit lewat teks saja**<br>Pembeli seragam keluarga/instansi sering kesulitan menjelaskan gambaran motif & kombinasi warna lewat chat, memicu miskomunikasi dan revisi berulang. | **Studio Desain Batik Custom (`/custom`)** — pembeli langsung mencoba 6 warna kain mori, 6 stempel cap instan, canting/colet, mode cermin/ubin `2×2`, pratinjau lembaran `3×2`, lalu ekspor **PNG/JPG** untuk dikirim ke WhatsApp admin. | Pesanan custom lebih akurat sejak awal karena pembeli mengirim sketsa visual langsung. |
+| **4** | **Pameran fisik terbatas waktu & cerita pengrajin tidak terdokumentasi utuh**<br>Pameran fisik (**Pameran Undagi 2026**) hanya berlangsung 6 hari (25–30 Nov 2026). Pembeli luar kota tidak bisa melihat langsung booth, proses membatik (*nyanting, colet, mbironi, ngelorot*), kolaborasi **ISI Yogyakarta & PISN 2026**, maupun legalitas **NIB & HKI**. | **Pameran 3D Virtual Replika Booth Undagi (`/pameran-3d`)** (+ Mode Galeri 2D ringan), **Akar & Jejak (`/jejak`)**, **Jurnal Dokumenter Pengrajin (`/pengrajin`)** berisi 20 foto & 4 video asli (*termasuk Proses Ngelorot*), **Dek Kartu Cerita + Kartu Profil Pemilik**, dan **Trust Badge NIB & HKI**. | Efek pameran hidup sepanjang tahun dan meningkatkan kepercayaan pembeli luar daerah. |
+| **5** | **Pengrajin tidak bisa standby 24 jam & pengunjung awam bingung istilah batik**<br>Ibu-ibu pengrajin fokus membatik di sanggar sehingga pertanyaan dasar (beda tulis/cap, panjang kain, cara pesan) sering terlambat dijawab, sementara pengunjung baru kadang bingung menjelajahi banyak halaman. | **Si Canting AI (2-Way Voice Co-Pilot)** via `/api/gemini` & Studio TTS `/api/tts` — menjawab pertanyaan 24/7, memandu **Tur Otomatis 5 halaman**, dan bisa diperintah suara/teks untuk berpindah halaman & *scroll* (+ *graceful fallback* offline). | Pertanyaan dasar terjawab instan kapan saja dan pengalaman jelajah website terasa interaktif. |
+| **6** | **Hambatan bahasa untuk pembeli & wisatawan mancanegara**<br>Yogyakarta dan Bantul adalah destinasi wisata internasional, tetapi promosi UMKM sebelumnya hanya berbahasa Indonesia sehingga sulit menjangkau kolektor/wisatawan asing. | **Sistem Dwibahasa Penuh (`ID \| EN`)** di seluruh halaman, katalog 26 motif, galeri 20 foto & 4 video, kalkulator WhatsApp, hingga suara & percakapan **Si Canting AI** (`id-ID` ↔ `en-US`). | Membuka peluang pasar baru bagi wisatawan & kolektor batik internasional. |
 
 ### Daftar Harga Resmi Kain per Panjang
 
@@ -89,19 +94,20 @@ Seluruh perhitungan harga di website bersumber tunggal dari [`src/lib/pricing.ts
 
 | Rute | Halaman | Fitur Utama |
 | :--- | :--- | :--- |
-| **`/`** | **Beranda Editorial** | • **Hero Carousel Setengah Lingkaran:** 6 motif andalan (3 terlihat dengan rotasi otomatis) & **Optical Loupe Zoom 2,5×**<br>• **Joglo Tirai Lookbook Interaktif:** 6 jendela tirai kain asli yang terbuka bertahap saat di-scroll, menampilkan 3 inspirasi busana & 3 inspirasi kreasi (tas tote, taplak/table runner, sarung bantal) dengan tombol *Lihat Kain Asli*<br>• **Pratinjau Pameran Undagi 3D:** efek **3-Layer Scroll Parallax** & switcher 3 foto pameran asli<br>• **Ringkasan Kalkulator & CTA WhatsApp** otomatis |
-| **`/koleksi`** | **Katalog 26 Motif Asli HD** | • Filter kategori teknik (`Semua`, `Tulis`, `Cap`, `Kombinasi`) & pencarian real-time<br>• **Modal Meja Inspeksi Kain** dengan *Optical Loupe* pixel-accurate (`2,5×` & `4×`)<br>• Tombol **Pesan via WhatsApp** dengan template pesan otomatis |
-| **`/pameran-3d`** | **Pameran 3D Virtual** | • Replika WebGL Three.js dari booth fisik **Pameran Undagi 2026** (gawangan kayu kain batik, meja display, tas anyaman rotan, dan manekin kebaya)<br>• Dilengkapi tombol toggle **Mode Galeri 2D** yang ringan untuk perangkat spesifikasi terbatas |
-| **`/jejak`** | **Akar & Jejak Kenanga Batik** | • Peta ilustrasi Provinsi D.I. Yogyakarta menandai titik Dusun Bakulan Wetan (Bantul)<br>• Linimasa sejarah penyuluhan ISI Yogyakarta 2024 → PISN 2026<br>• **Trust Badge** legalitas resmi NIB & HKI |
-| **`/pengrajin`** | **Jurnal Dokumenter Pengrajin** | • Layout editorial bergaya majalah kriya dengan reading progress bar *Benang Malam*<br>• Marquee interaktif *Empat Langkah Lahirnya Sehelai Kain* (termasuk inovasi **cap tembaga & cap kertas buatan sendiri**)<br>• Galeri **Editorial Bento** (7 foto pilihan + arsip lengkap 20 foto & *Lightbox*) serta **4 video dokumenter 35mm** (termasuk **Proses Ngelorot**) |
+| **`/`** | **Beranda Editorial** | • **Hero Carousel Setengah Lingkaran:** 6 motif andalan (3 terlihat dengan rotasi otomatis) & **Optical Loupe Zoom 2,5×**<br>• **Dek 5 Kartu Cerita Interaktif + Kartu Profil Pemilik:** kartu kipas responsif (video asli `Live`, jejak ISI 2024 & PISN 2026) serta kartu profil **Sigit Prasetyo Wibowo**<br>• **Joglo Tirai Lookbook Interaktif:** 6 jendela tirai kain asli yang terbuka bertahap saat di-scroll, menampilkan 3 inspirasi busana & 3 inspirasi kreasi (tas tote, taplak/table runner, sarung bantal) dengan tombol *Lihat Kain Asli*<br>• **Gawangan 3D Interaktif:** 8 kain gantung kayu jati 3D (+ fallback **Mode 2D**), angkat kain, dan inspeksi cepat<br>• **Pratinjau Pameran Undagi 3D:** efek **3-Layer Scroll Parallax** & switcher 3 foto pameran asli<br>• **Ringkasan Kalkulator & CTA WhatsApp** otomatis |
+| **`/koleksi`** | **Katalog 26 Motif Asli HD** | • Filter kategori teknik (`Semua`, `Tulis`, `Cap`, `Kombinasi`, `Custom Ukuran`), toggle *Ready Stock*, & pencarian real-time<br>• **Modal Meja Inspeksi Kain** dengan *Optical Loupe* pixel-accurate (`2,5×` & `4×`) + hotspot detail<br>• Tombol **Pesan via WhatsApp** dengan template pesan otomatis (ID/EN) |
+| **`/pameran-3d`** | **Pameran 3D Virtual** | • Replika WebGL Three.js dari booth fisik **Pameran Undagi 2026** (gawangan kayu kain batik, meja display, tas anyaman rotan, dan manekin kebaya)<br>• Toggle **Mode 3D Interaktif ↔ Mode Galeri 2D** yang mulus dan stabil tanpa error WebGL palsu |
+| **`/jejak`** | **Akar & Jejak Kenanga Batik** | • Peta ilustrasi Provinsi D.I. Yogyakarta menandai titik Dusun Bakulan Wetan (Bantul)<br>• Linimasa sejarah penyuluhan ISI Yogyakarta 2024 → PISN 2026 → Pameran Undagi 2026<br>• **Trust Badge** legalitas resmi NIB & HKI |
+| **`/pengrajin`** | **Jurnal Dokumenter Pengrajin** | • Layout editorial bergaya majalah kriya dengan reading progress bar *Benang Malam*<br>• Marquee terus berjalan *Empat Langkah Lahirnya Sehelai Kain* (termasuk inovasi **cap tembaga & cap kertas buatan sendiri**)<br>• Galeri **Editorial Bento** (7 foto pilihan + arsip lengkap 20 foto & *Lightbox*) serta **4 video dokumenter 35mm** (termasuk **Proses Ngelorot**) |
 | **`/custom`** | **Studio Desain Batik Custom & Kalkulator** | • Kanvas gambar HTML5 2-layer: **Cap Instan** (6 stempel vektor: *Kenanga, Kawung, Parang, Daun, Ceplok, Cecek*), **Canting Tulis**, **Kuas Colet**, & **Penghapus**<br>• Mode pola **Bebas / Cermin / Ubin 2×2**, 6 warna kain mori, 8 palet tinta + pemilih warna bebas, *Undo/Redo*<br>• Pratinjau lembaran `3×2`, ekspor **PNG/JPG** & salin clipboard, terintegrasi langsung ke Kalkulator Harga → WhatsApp `081310018877` |
-| **Global** | **Si Canting AI (2-Way Voice Co-Pilot)** | • Asisten persisten lintas halaman dengan **Mode Suara (`id-ID`)**, **Studio TTS (`gemini-3.8-flash-lite-tts`)**, & **Mini Co-Pilot Dock**<br>• **Pengganti mouse 2 arah:** navigasi lintas rute (`/koleksi`, `/pameran-3d`, `/pengrajin`, `/custom`), perintah scroll suara/teks, & **Tur Otomatis 5 halaman** (`Jeda`, `Lewati`, `Stop`)<br>• Menggunakan **Gemini API** lewat server route `/api/gemini` + *graceful fallback* lokal |
+| **Global** | **Dwibahasa Penuh (`ID \| EN`)** | • Toggle minimalis `ID \| EN` di Navbar dengan persistensi `localStorage` (`kenanga-lang`)<br>• Sinkronisasi otomatis `<html lang>`, `document.title`, seluruh teks UI, katalog 26 motif (`products-en.json`), galeri 20 foto & 4 video, serta template pesan WhatsApp |
+| **Global** | **Si Canting AI (2-Way Voice Co-Pilot)** | • Asisten persisten lintas halaman dengan **Mode Suara dwibahasa (`id-ID` / `en-US`)**, **Studio TTS (`/api/tts`)**, **Mini Co-Pilot Dock**, dan tampilan modal tengah *backdrop-blur* di mobile<br>• **Pengganti mouse 2 arah:** navigasi lintas rute (`/koleksi`, `/pameran-3d`, `/pengrajin`, `/custom`), perintah scroll suara/teks, & **Tur Otomatis 5 halaman** (`Jeda`, `Lewati`, `Stop`)<br>• Menggunakan **Gemini API** lewat server route `/api/gemini` + *graceful fallback* lokal |
 
 ---
 
 ## 4. Pendekatan UI/UX Design *(15%)*
 
-- **Identitas Visual *Tactile Craft / Editorial Kriya Indonesia*:** Terinspirasi kertas soga hangat dan estetika zine kriya lokal dengan token CSS semantik di [`src/app/globals.css`](src/app/globals.css) (tema default `soga`: `--bg-canvas: #faf3e8`, `--bg-surface: #fffbf4`, `--bg-nav: #341210`, `--bg-dark-section: #2a1812`, `--text-primary: #221410`, `--brand-primary: #7a0400`, `--brand-accent: #8c6d56`).
+- **Identitas Visual *Tactile Craft / Editorial Kriya Indonesia*:** Terinspirasi kertas soga hangat dan tekstur tenun mori berlapis (*Soga & Mori*) dengan token CSS semantik di [`src/app/globals.css`](src/app/globals.css) (tema default `soga`: `--bg-canvas: #f5ead9`, `--bg-surface: #fffcf7`, `--bg-elevated: #ece0cb`, `--bg-nav: #341210`, `--bg-dark-section: #2a1812`, `--text-primary: #221410`, `--brand-primary: #7a0400`, `--brand-accent: #8c6d56`) serta bingkai Joglo 3-lapis berbayangan dalam.
 - **Kejujuran Warna Kain (0% Filter CSS):** Seluruh foto kain batik asli ditampilkan tanpa filter warna CSS agar corak, serat, dan warna *isen-isen* tetap akurat.
 - **Tipografi & Interaksi:** Perpaduan `Cormorant Garamond` (editorial serif), `Plus Jakarta Sans` (body bersih), dan `Archivo` (display tegas), diperkuat animasi `Framer Motion` & `GSAP` yang halus.
 - **Responsif Lintas Perangkat:** Diuji untuk tampilan Desktop (`1440px`) hingga Mobile (`390px`) tanpa *horizontal overflow*, termasuk dukungan *fallback* 2D pada pameran 3D dan navigasi drawer yang nyaman disentuh.
@@ -115,31 +121,34 @@ Tim menerapkan pendekatan **Vibe Coding** secara terstruktur — bukan sekadar *
 1. **Riset & Perumusan Masalah:** Mengubah hasil wawancara pemilik Kenanga Batik menjadi spesifikasi fitur terukur (PRD, matriks harga resmi `src/lib/pricing.ts`, dan katalog terstruktur 26 motif di `src/data/products.json`).
 2. **Iterasi Fitur Teknis Kompleks:**
    - Perhitungan pembesaran optik berbasis piksel nyata di `src/lib/loupe.ts` agar *Optical Loupe Zoom* akurat pada rasio layar apa pun.
-   - Pemodelan 3D prosedural booth pameran di `src/components/ExhibitionScene3D.tsx` (tekstur anyaman rotan, 4 siluet tas, gawangan kain, dan manekin berkebaya).
+   - Pemodelan 3D prosedural booth pameran di `src/components/ExhibitionScene3D.tsx` (tekstur anyaman rotan, 4 siluet tas, gawangan kain, dan manekin berkebaya) serta **Gawangan 3D interaktif** di `src/components/GawanganScene3D.tsx` — keduanya dilengkapi `WebGLContextGuard` agar perpindahan `3D ↔ 2D` stabil tanpa error WebGL palsu.
+   - Arsitektur dwibahasa ringan tanpa dependensi eksternal (`src/components/LanguageProvider.tsx`, `src/lib/i18n.ts`, dan `src/locales/`) yang menyinkronkan UI, katalog 26 motif, AI, hingga suara TTS/STT.
    - Kanvas 2-layer di `src/components/BatikCustomStudio.tsx` untuk desain motif custom langsung di browser tanpa backend/database berat.
-   - Efek *3-Layer Scroll Parallax* dan tirai Joglo interaktif yang merespons posisi scroll.
-3. **Visual QA & Debugging Iteratif:** Menguji tampilan Desktop & Mobile di browser untuk memperbaiki kontras, proporsi 3D, akurasi zoom loupe, dan alur interaksi pengguna.
-4. **AI di Dalam Produk (Runtime):** Asisten **Si Canting** memanggil `@google/genai` secara aman di sisi server (`/api/gemini`) dengan mekanisme *graceful fallback* sehingga aplikasi tetap stabil dalam kondisi apa pun.
+   - Efek *3-Layer Scroll Parallax*, dek 5 kartu cerita interaktif, dan tirai Joglo yang merespons posisi scroll.
+3. **Visual QA & Debugging Iteratif:** Menguji tampilan Desktop & Mobile di browser untuk memperbaiki kontras, proporsi 3D, akurasi zoom loupe, stabilitas toggle `3D ↔ 2D`, dan alur interaksi pengguna.
+4. **AI di Dalam Produk (Runtime):** Asisten **Si Canting** memanggil `@google/genai` secara aman di sisi server (`/api/gemini` & `/api/tts`) dengan mekanisme *graceful fallback* sehingga aplikasi tetap stabil dalam kondisi apa pun.
 
 ### Diagram Arsitektur Aplikasi
 
 ```mermaid
 flowchart LR
-    User["Pengunjung (Desktop / Mobile)"] --> Pages["Next.js App Router Pages"]
-    Pages --> Home["Beranda & Lookbook Joglo"]
+    User["Pengunjung (Desktop / Mobile)"] --> Lang["LanguageProvider (ID | EN)"]
+    Lang --> Pages["Next.js App Router Pages"]
+    Pages --> Home["Beranda, Story Deck, Lookbook Joglo & Gawangan 3D"]
     Pages --> Koleksi["Katalog 26 Motif & Loupe"]
     Pages --> Pameran["Pameran 3D (Three.js) / 2D"]
     Pages --> Jejak["Jejak DIY & Jurnal Pengrajin"]
     Pages --> Custom["Studio Batik Canvas & Kalkulator"]
 
+    Lang --> Locales["Kamus Lokal (src/locales/id, en, products-en)"]
     Koleksi --> Data["Data Statis Lokal (products.json & pricing.ts)"]
     Home --> Data
     Custom --> Data
     Custom --> WA["Deep Link WhatsApp (081310018877)"]
     Koleksi --> WA
 
-    User --> Canting["Si Canting (Chat & Voice id-ID)"]
-    Canting --> Proxy["Route Handler (/api/gemini)"]
+    User --> Canting["Si Canting (Chat & Voice id-ID / en-US)"]
+    Canting --> Proxy["Route Handler (/api/gemini & /api/tts)"]
     Proxy --> Gemini["Gemini API (@google/genai)"]
     Proxy --> Fallback["Graceful Fallback Lokal"]
 ```
@@ -158,7 +167,7 @@ flowchart LR
 | **Animasi** | Framer Motion & GSAP | `^15.0.3`, `^3.15.1` |
 | **Ikon** | Lucide React | `^1.96.0` |
 | **AI SDK** | `@google/genai` (server-side only) | `^3.12.0` |
-| **Deployment** | Vercel (Frontend + Serverless Route `/api/gemini`) | https://kenanga-batik.vercel.app |
+| **Deployment** | Vercel (Frontend + Serverless Route `/api/gemini` & `/api/tts`) | https://kenanga-batik.vercel.app |
 
 ### Struktur Direktori Publik
 
@@ -169,21 +178,23 @@ kenanga-batik/
 ├── package.json                 # Daftar dependensi & skrip build
 ├── public/
 │   ├── images/                  # Logo resmi, 26 foto produk asli, dokumentasi pameran/produksi, lookbook
-│   └── videos/                  # Video dokumentasi sanggar & suasana Pameran Undagi
+│   └── videos/                  # Video dokumentasi sanggar (termasuk ngelorot) & suasana Pameran Undagi
 └── src/
     ├── app/
     │   ├── api/gemini/route.ts  # Proxy server aman untuk Si Canting AI (+ graceful fallback)
+    │   ├── api/tts/route.ts     # Proxy server Studio TTS dwibahasa (id-ID / en-US)
     │   ├── custom/page.tsx      # Studio Desain Batik Custom & Kalkulator Harga
     │   ├── jejak/page.tsx       # Peta Interaktif DIY & Linimasa Sejarah
     │   ├── koleksi/page.tsx     # Katalog 26 Motif & Meja Inspeksi Kain
     │   ├── pameran-3d/page.tsx  # Pameran 3D Virtual & Fallback Mode 2D
     │   ├── pengrajin/page.tsx   # Jurnal Dokumenter Pengrajin
     │   ├── globals.css          # Sistem desain & semantic CSS tokens
-    │   ├── layout.tsx           # Metadata SEO/Open Graph & konfigurasi font
+    │   ├── layout.tsx           # Metadata SEO/Open Graph, font, Language & Assistant Provider
     │   └── page.tsx             # Beranda editorial
-    ├── components/              # Komponen UI, 3D scene, canvas studio, & Si Canting
-    ├── data/                    # Data statis lokal (26 motif produk & metadata)
-    └── lib/                     # Harga resmi (pricing.ts), link WA (whatsapp.ts), loupe & tipe data
+    ├── components/              # Komponen UI, 3D booth & gawangan, canvas studio, & Si Canting
+    ├── data/                    # Data statis lokal (26 motif produk & peta DIY)
+    ├── lib/                     # Harga resmi (pricing.ts), WA (whatsapp.ts), i18n.ts, & loupe
+    └── locales/                 # Kamus dwibahasa (id.json, en.json, products-en.json)
 ```
 
 ---
