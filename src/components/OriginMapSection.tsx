@@ -50,8 +50,7 @@ const LOCATIONS = [
     mapY: DIY_PINS.bakulanWetan.y,
     ctaLabel: "Buka di Google Maps",
     ctaType: "external" as const,
-    ctaHref:
-      "https://www.google.com/maps/search/?api=1&query=Bakulan+Wetan+Patalan+Jetis+Bantul+Yogyakarta",
+    ctaHref: "https://maps.app.goo.gl/dB3j8K1HyGTaBPZv5",
   },
   {
     number: "02",

@@ -25,10 +25,9 @@ import { useLanguage } from "./LanguageProvider";
 
 const TRUST_ICONS = [CheckCircle2, Award, Users];
 
-const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=Bakulan+Wetan+Patalan+Jetis+Bantul+Yogyakarta";
+const MAPS_URL = "https://maps.app.goo.gl/dB3j8K1HyGTaBPZv5";
 const MAPS_EMBED_URL =
-  "https://maps.google.com/maps?q=Bakulan+Wetan,+Patalan,+Jetis,+Bantul,+Yogyakarta&t=&z=15&ie=UTF8&iwloc=&output=embed";
+  "https://maps.google.com/maps?q=-7.9067281,110.3492413&t=&z=17&ie=UTF8&iwloc=&output=embed";
 
 export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
