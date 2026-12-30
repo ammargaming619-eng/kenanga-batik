@@ -8,7 +8,13 @@ import {
 } from "@/lib/pricing";
 import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
+export const maxDuration = 30;
+
 type Locale = "id" | "en";
+type GeminiChatModel =
+  | "gemini-helium"
+  | "gemini-3.5-flash-lite"
+  | "gemini-3.1-flash-lite";
 
 const MAX_MESSAGE_LENGTH = 500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -55,10 +61,7 @@ const ALLOWED_SCROLL_DIRECTIONS = new Set(["down", "up", "top", "bottom"]);
 const ACTION_TAG_REGEX = /\[\[ACTION:([A-Z_]+)(?::([^\]]+))?\]\]/g;
 
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
-const interactionModelMap = new Map<
-  string,
-  "gemini-helium" | "gemini-3.5-flash-lite"
->();
+const interactionModelMap = new Map<string, GeminiChatModel>();
 let heliumCooldownUntil = 0;
 let cachedAiClient: { key: string; client: GoogleGenAI } | null = null;
 
@@ -73,7 +76,7 @@ function getAiClient(apiKey: string): GoogleGenAI {
 
 function rememberInteractionModel(
   id: string | undefined,
-  model: "gemini-helium" | "gemini-3.5-flash-lite"
+  model: GeminiChatModel
 ) {
   if (!id) return;
   if (interactionModelMap.size >= MAX_INTERACTION_MODEL_ENTRIES) {
@@ -185,7 +188,7 @@ Navigasi & kendali 2 arah (pengganti mouse):
 Kamu bisa memindahkan halaman, menggulir layar, atau memulai tur otomatis 5 halaman. Jika pengguna meminta tindakan itu, tulis balasan ramah 1–2 kalimat lalu akhiri dengan TEPAT SATU tag ini di baris paling akhir:
 - [[ACTION:NAVIGATE:<path>]] dengan <path> WAJIB salah satu: /, /koleksi, /koleksi?kategori=Tulis, /koleksi?kategori=Cap, /koleksi?kategori=Kombinasi, /koleksi?kategori=Custom+Ukuran, /pameran-3d, /jejak, /pengrajin, /pengrajin#galeri-dokumentasi, /custom
 - [[ACTION:SCROLL:down]] atau [[ACTION:SCROLL:up]] atau [[ACTION:SCROLL:top]] atau [[ACTION:SCROLL:bottom]]
-- [[ACTION:START_TOUR]] untuk tur otomatis keliling website
+- [[ACTION:START_TOUR]] untuk tur otomatis keliling website (termasuk jika pengguna bilang "eksplor/ekspor website ini", "jalan-jalan", "malas scroll/klik", atau "ganti mouse")
 - [[ACTION:STOP_TOUR]] untuk menghentikan tur otomatis
 Jika pengguna hanya bertanya informasi (misal harga/sejarah) tanpa meminta pindah halaman, gulir layar, atau tur, JANGAN tambahkan tag ACTION.
 
@@ -219,10 +222,21 @@ function detectExplicitAction(
     return { type: "stop_tour" };
   }
 
+  const isFileExport = /(png|jpg|jpeg|gambar|desain|file|unduh|download)/.test(q);
   if (
-    /(tur\s*otomatis|mulai\s*tur|start\s*(web\s*)?tour|auto\s*tour|guided\s*tour|tour\s*otomatis|ajak\s*(aku\s*)?(jalan|keliling)|keliling\s*web|jelajahi\s*web|jelajah\s*web|pemandu\s*web|bawa\s*(aku\s*)?keliling|take\s*me\s*around|show\s*me\s*around)/.test(
+    /(tur\s*otomatis|mulai\s*tur|start\s*(web\s*)?tour|auto\s*tour|guided\s*tour|tour\s*otomatis|ajak\s*(aku\s*)?(jalan|keliling)|keliling\s*web|jelajahi?\s*(web(site)?|situs|ini)?|pemandu\s*web|bawa\s*(aku\s*)?keliling|take\s*me\s*around|show\s*me\s*around|pengganti\s*mouse)/.test(
       q
-    )
+    ) ||
+    /(eksplor(asi)?|explore)\s*(web(site)?|situs|halaman|ini)?/.test(q) ||
+    (!isFileExport && /(bantu\s*)?ekspor\s*(web(site)?|situs|halaman|ini)/.test(q)) ||
+    /(jalan[-\s]*jalan|lihat[-\s]*lihat|keliling)\s*(di\s*)?(web(site)?|situs|ini)/.test(
+      q
+    ) ||
+    /(males|malas)\s*(klik|scroll|gerak|pencet|buka|geser|lihat|jelajah)/.test(q) ||
+    (!isFileExport &&
+      /(bantu|tolong)\s*(aku|saya|gua|gue)?\s*(jelajah|eksplor|ekspor|keliling|pandu)\s*(web(site)?|situs|halaman|ini)/.test(
+        q
+      ))
   ) {
     return { type: "start_tour" };
   }
@@ -597,14 +611,14 @@ export async function POST(request: Request) {
           input: contextualInput,
           system_instruction: systemInstruction,
           generation_config: {
-            thinking_level: "low",
+            thinking_level: "minimal",
             max_output_tokens: 320,
           },
           ...(previousInteractionId && prevModel === "gemini-helium"
             ? { previous_interaction_id: previousInteractionId }
             : {}),
         },
-        { timeout: 7_000, maxRetries: 0 }
+        { timeout: 3_500, maxRetries: 0 }
       );
 
       const heliumReply = heliumInteraction.output_text?.trim();
@@ -625,62 +639,65 @@ export async function POST(request: Request) {
     } catch (error) {
       heliumCooldownUntil = Date.now() + HELIUM_COOLDOWN_MS;
       console.warn(
-        "[api/gemini] gemini-helium unavailable, cooling down 15m and failing over to gemini-3.5-flash-lite:",
+        "[api/gemini] gemini-helium slow/unavailable, cooling down 15m and failing over to gemini-3.5-flash-lite:",
         error instanceof Error ? error.message : error
       );
     }
   }
 
-  try {
-    const liteInteraction = await ai.interactions.create(
-      {
-        model: "gemini-3.5-flash-lite",
-        input: contextualInput,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: "minimal",
-          max_output_tokens: 320,
+  const fallbackModels: Array<{ model: GeminiChatModel; timeoutMs: number }> = [
+    { model: "gemini-3.5-flash-lite", timeoutMs: 7_000 },
+    { model: "gemini-3.1-flash-lite", timeoutMs: 6_000 },
+  ];
+
+  for (const candidate of fallbackModels) {
+    if (prevModel && prevModel !== candidate.model) continue;
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model: candidate.model,
+          input: contextualInput,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: "minimal",
+            max_output_tokens: 320,
+          },
+          ...(previousInteractionId && prevModel === candidate.model
+            ? { previous_interaction_id: previousInteractionId }
+            : {}),
         },
-        ...(previousInteractionId && prevModel === "gemini-3.5-flash-lite"
-          ? { previous_interaction_id: previousInteractionId }
-          : {}),
-      },
-      { timeout: 10_000, maxRetries: 0 }
-    );
+        { timeout: candidate.timeoutMs, maxRetries: 0 }
+      );
 
-    const replyText = liteInteraction.output_text?.trim();
-    if (!replyText) {
-      return NextResponse.json({
-        reply: explicitAction
-          ? buildActionFallbackReply(explicitAction, lang)
-          : buildFallbackReply(rawMessage, lang),
-        source: "fallback" as const,
-        interactionId: null,
-        action: explicitAction,
-      });
+      const replyText = interaction.output_text?.trim();
+      if (replyText) {
+        rememberInteractionModel(interaction.id, candidate.model);
+        const { cleanReply, action } = extractAction(replyText, rawMessage, lang);
+        return NextResponse.json({
+          reply:
+            cleanReply ||
+            (action
+              ? buildActionFallbackReply(action, lang)
+              : buildFallbackReply(rawMessage, lang)),
+          source: "gemini" as const,
+          interactionId: interaction.id ?? null,
+          action,
+        });
+      }
+    } catch (error) {
+      console.warn(
+        `[api/gemini] ${candidate.model} failed:`,
+        error instanceof Error ? error.message : error
+      );
     }
-
-    rememberInteractionModel(liteInteraction.id, "gemini-3.5-flash-lite");
-    const { cleanReply, action } = extractAction(replyText, rawMessage, lang);
-    return NextResponse.json({
-      reply:
-        cleanReply ||
-        (action
-          ? buildActionFallbackReply(action, lang)
-          : buildFallbackReply(rawMessage, lang)),
-      source: "gemini" as const,
-      interactionId: liteInteraction.id ?? null,
-      action,
-    });
-  } catch (error) {
-    console.error("[api/gemini] Falling back to offline FAQ:", error);
-    return NextResponse.json({
-      reply: explicitAction
-        ? buildActionFallbackReply(explicitAction, lang)
-        : buildFallbackReply(rawMessage, lang),
-      source: "fallback" as const,
-      interactionId: null,
-      action: explicitAction,
-    });
   }
+
+  return NextResponse.json({
+    reply: explicitAction
+      ? buildActionFallbackReply(explicitAction, lang)
+      : buildFallbackReply(rawMessage, lang),
+    source: "fallback" as const,
+    interactionId: null,
+    action: explicitAction,
+  });
 }
