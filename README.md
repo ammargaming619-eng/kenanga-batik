@@ -188,26 +188,72 @@ Tim menerapkan pendekatan **Vibe Coding** secara terstruktur — bukan sekadar *
 ### Diagram Arsitektur Aplikasi
 
 ```mermaid
-flowchart LR
-    User["Pengunjung (Desktop / Mobile)"] --> Lang["LanguageProvider (ID | EN)"]
-    Lang --> Pages["Next.js App Router Pages"]
-    Pages --> Home["Beranda, Story Deck, Lookbook Joglo & Gawangan 3D"]
-    Pages --> Koleksi["Katalog 26 Motif & Loupe"]
-    Pages --> Pameran["Pameran 3D (Three.js) / 2D"]
-    Pages --> Jejak["Jejak DIY & Jurnal Pengrajin"]
-    Pages --> Custom["Studio Batik Canvas & Kalkulator"]
+flowchart TB
+    subgraph L1["1. Pengunjung & Global Providers"]
+        direction LR
+        User["Pengunjung (Desktop & Mobile)"]
+        Lang["LanguageProvider (ID / EN + localStorage)"]
+        Locales["Kamus Lokal (id.json, en.json, products-en.json)"]
+        Assist["AssistantProvider (Si Canting 2-Way Voice Co-Pilot)"]
+        User --> Lang
+        Lang --> Locales
+        Lang --> Assist
+    end
 
-    Lang --> Locales["Kamus Lokal (src/locales/id, en, products-en)"]
-    Koleksi --> Data["Data Statis Lokal (products.json & pricing.ts)"]
+    subgraph L2["2. Halaman Frontend (Next.js App Router)"]
+        direction LR
+        Home["/ Beranda, Story Deck, Lookbook Joglo & Gawangan 3D"]
+        Koleksi["/koleksi 26 Motif HD & Optical Loupe 2,5x/4x"]
+        Pameran["/pameran-3d Replika Booth Three.js + Mode 2D"]
+        Jejak["/jejak & /pengrajin Peta DIY, 20 Foto & 4 Video"]
+        Custom["/custom Studio Canvas HTML5 & Kalkulator"]
+    end
+
+    subgraph L3["3. Data Statis & Konversi (Zero Backend DB)"]
+        direction LR
+        Data["Data Lokal (products.json, pricing.ts, diyMapPaths.ts)"]
+        WA["Deep Link WhatsApp (081310018877) & Export PNG/JPG"]
+        Maps["Google Maps Sanggar Bakulan Wetan"]
+    end
+
+    subgraph L4["4. Serverless AI & Voice Proxy (Vercel)"]
+        direction LR
+        GeminiAPI["/api/gemini (Chat & Aksi Navigasi Co-Pilot)"]
+        TtsAPI["/api/tts (Studio TTS id-ID & en-US)"]
+        GeminiSDK["Google Gemini API (@google/genai)"]
+        Fallback["Graceful Fallback Lokal & Web Speech API"]
+        GeminiAPI --> GeminiSDK
+        TtsAPI --> GeminiSDK
+        GeminiAPI -.-> Fallback
+        TtsAPI -.-> Fallback
+    end
+
+    Lang --> L2
+    Assist -. "Navigasi & Scroll 2 Arah" .-> L2
+    Assist --> GeminiAPI
+    Assist --> TtsAPI
+
     Home --> Data
+    Koleksi --> Data
+    Pameran --> Data
+    Jejak --> Data
     Custom --> Data
-    Custom --> WA["Deep Link WhatsApp (081310018877)"]
-    Koleksi --> WA
 
-    User --> Canting["Si Canting (Chat & Voice id-ID / en-US)"]
-    Canting --> Proxy["Route Handler (/api/gemini & /api/tts)"]
-    Proxy --> Gemini["Gemini API (@google/genai)"]
-    Proxy --> Fallback["Graceful Fallback Lokal"]
+    Koleksi --> WA
+    Custom --> WA
+    Jejak --> Maps
+
+    classDef client fill:#341210,stroke:#d4a563,color:#fffcf7,stroke-width:1.5px
+    classDef page fill:#5c1614,stroke:#d4a563,color:#fffcf7,stroke-width:1.2px
+    classDef data fill:#2a1812,stroke:#c88a3b,color:#f6efe4,stroke-width:1.2px
+    classDef ai fill:#7a0400,stroke:#f3cfa0,color:#fffcf7,stroke-width:1.5px
+    classDef ext fill:#1f2937,stroke:#d4a563,color:#f9fafb,stroke-width:1.2px
+
+    class User,Lang,Locales,Assist client
+    class Home,Koleksi,Pameran,Jejak,Custom page
+    class Data,WA,Maps data
+    class GeminiAPI,TtsAPI ai
+    class GeminiSDK,Fallback ext
 ```
 
 ---
