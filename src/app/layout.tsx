@@ -32,9 +32,6 @@ export const metadata: Metadata = {
   title: "Kenanga Batik — Batik Tulis, Cap & Kombinasi Bakulan Wetan, Bantul",
   description:
     "Kain batik tulis, cap, dan kombinasi asli karya ibu-ibu pengrajin Bakulan Wetan, Bantul, Yogyakarta. Resmi terdaftar NIB & HKI, tersedia ukuran 2 m, 2,25 m, 2,5 m & custom.",
-  icons: {
-    icon: "/images/icon-canting.png",
-  },
   openGraph: {
     title: "Kenanga Batik — Batik Tulis, Cap & Kombinasi Bakulan Wetan, Bantul",
     description:
