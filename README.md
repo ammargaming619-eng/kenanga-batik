@@ -49,14 +49,35 @@
 
 ## 2. Latar Belakang & Profil UMKM Nyata *(Kesesuaian Tema & Ide — 15%)*
 
-**Kenanga Batik** adalah UMKM kerajinan kain batik swadaya ibu-ibu warga **Dusun Bakulan Wetan RT 07, Patalan, Jetis, Bantul, D.I. Yogyakarta**:
+> **Kualitasnya sudah menembus panggung pameran dan mengantongi legalitas resmi NIB–HKI, tetapi pemasarannya masih terjebak di penjualan tatap muka dan balas chat WhatsApp manual.**
 
-- **Awal Berdiri (2024):** Berawal dari program penyuluhan Seni Kriya Batik oleh **ISI Yogyakarta** di Dusun Bakulan Wetan yang berlangsung selama sekitar 2 bulan (12 kali pertemuan) di bawah bimbingan Dr. Arif Suharson, M.Sn.
-- **Pengembangan Berkelanjutan (PISN 2026):** Antusiasme tinggi warga mendorong pengajuan program **PISN (Program Inovasi Seni Nusantara)** ke Kementerian Pendidikan Tinggi, Sains, dan Teknologi yang didanai untuk periode Mei–November 2026, melibatkan Dr. Sugeng Wardoyo, M.Sn., Dr. Arif Suharson, M.Sn., dan Riza Septriani Dewi, M.Des., serta pengembangan bersama tokoh sanggar Sigit Prasetyo Wibowo.
-- **Inovasi Dua Jenis Cap:** Menggunakan **cap tembaga** dan **cap kertas buatan sendiri** — pilihan cap kertas lebih ekonomis serta membuka ruang inovasi motif yang jauh lebih beragam untuk seri Cap & Kombinasi.
-- **Rekam Jejak Pameran:** Telah berpartisipasi dalam **Pameran Undagi (25–30 November 2026)** di Yogyakarta.
-- **Legalitas Usaha:** Resmi terdaftar **NIB** dan **HKI (Surat Pencatatan Ciptaan)** — ditampilkan secara aman sebagai *Trust Badge* teks & ikon di website (tanpa memublikasikan dokumen PDF pribadi di repositori publik).
-- **Fokus Produk:** Kenanga Batik menjual **kain batik lembaran berdasarkan panjang** (`2 m`, `2,25 m`, `2,5 m`, dan *custom* panjang) untuk acara formal/kondangan maupun harian/ngampus — **bukan** pakaian jadi ukuran `S/M/L/XL`.
+**Kenanga Batik** adalah UMKM kriya kain batik swadaya yang digerakkan oleh ibu-ibu warga **Dusun Bakulan Wetan RT 07, Patalan, Jetis, Bantul, D.I. Yogyakarta**. Lahir dari penyuluhan seni kriya **ISI Yogyakarta (2024)** dan diperkuat melalui pendanaan **PISN 2026 Kemdiktisaintek**, sanggar ini menghadirkan **26 motif asli berkarakter kuat** dengan inovasi **cap tembaga & cap kertas buatan sendiri**.
+
+Namun di pasar digital, **kain bagus saja tidak cukup untuk memenangkan pembeli**: konsumen online tidak sekadar mencari foto katalog, melainkan membutuhkan **rasa percaya (*trust*)**, **pembuktian detail asli (*sensory proof*)**, bayangan hasil jadi, serta **alur pesan yang cepat**. Tanpa etalase digital yang kuat, nilai seni batik tulis dan cap asli desa mudah **tenggelam oleh batik cetak massal (*printing*)** yang membanjiri marketplace — sementara gaung pameran fisik hanya bertahan beberapa hari.
+
+Oleh karena itu, **`kenanga-batik-web`** dirancang bukan sekadar sebagai brosur profil, melainkan sebagai **etalase pengalaman (*experiential storefront*) 24/7** yang mengangkat citra UMKM desa setara galeri kriya modern — menggabungkan kejujuran visual (`0% filter CSS` + *Optical Loupe 2,5×/4×*), *Lookbook Tirai Joglo*, *Gawangan & Pameran 3D Virtual*, *Studio Desain Custom*, asisten suara *Si Canting AI*, hingga dukungan **dwibahasa (`ID | EN`)** untuk menjangkau pasar lokal sampai wisatawan mancanegara Yogyakarta.
+
+> *"Ruang belajar dan karya tumbuh dari tangan warga sendiri."*  
+> — **Sigit Prasetyo Wibowo**, Penggerak UMKM Kenanga Batik
+
+### Profil Singkat UMKM
+
+| Aspek | Keterangan |
+| :--- | :--- |
+| **Nama & Lokasi Sanggar** | **Kenanga Batik** — RT 07 Bakulan Wetan, Patalan, Jetis, Bantul, D.I. Yogyakarta ([Lihat Lokasi](https://maps.app.goo.gl/dB3j8K1HyGTaBPZv5)) |
+| **Penggerak & Pelaku** | **Sigit Prasetyo Wibowo** bersama ibu-ibu pengrajin warga RT 07 Bakulan Wetan |
+| **Legalitas Resmi** | Terdaftar **NIB** & **HKI (Surat Pencatatan Ciptaan)** *(ditampilkan aman sebagai Trust Badge teks & ikon tanpa mengekspos dokumen PDF pribadi)* |
+| **Keunikan Produk** | Menjual **kain batik lembaran berdasarkan panjang** (`2 m`, `2,25 m`, `2,5 m`, & *custom* panjang) untuk busana formal/kondangan hingga harian — **bukan** pakaian jadi ukuran `S/M/L/XL` |
+| **Inovasi Produksi** | **Batik Tulis**, **Batik Kombinasi**, dan **Batik Cap** menggunakan **cap tembaga & cap kertas buatan sendiri** (lebih ekonomis dan memperkaya variasi motif) |
+| **Aset Autentik di Web** | **26 motif asli HD** (tanpa filter warna), **20 arsip foto**, dan **4 video dokumenter asli** (*nyanting, gotong royong, ngelorot*, & Pameran Undagi) |
+
+### Jejak Perjalanan Kenanga Batik (2024 – 2026)
+
+| Periode | Tonggak Sejarah | Dampak bagi UMKM |
+| :--- | :--- | :--- |
+| **Awal 2024** | **Penyuluhan Seni Kriya Batik ISI Yogyakarta** — pelatihan intensif ±2 bulan (**12 kali pertemuan**) di RT 07 Bakulan Wetan dibimbing Dr. Arif Suharson, M.Sn. | Menumbuhkan kemandirian keterampilan membatik warga desa dan melahirkan UMKM **Kenanga Batik**. |
+| **Mei–Nov 2026** | **Pendanaan PISN 2026 (Kemdiktisaintek)** — *Program Inovasi Seni Nusantara* bersama tim dosen ISI Yogyakarta (Dr. Sugeng Wardoyo, M.Sn., Dr. Arif Suharson, M.Sn., & Riza Septriani Dewi, M.Des.). | Mengakselerasi inovasi teknologi tepat guna (**cap tembaga & cap kertas buatan sendiri**, *tie-dye*, dan pengembangan desain modern). |
+| **25–30 Nov 2026** | **Pameran Undagi Yogyakarta** — debut pameran fisik menampilkan koleksi kain lembaran dan kreasi unggulan Kenanga Batik. | Memvalidasi tingginya minat pasar sekaligus mengungkap kendala utama pemasaran online yang menjadi dasar perancangan website ini. |
 
 ### 6 Masalah Nyata UMKM & Solusi Digital
 
