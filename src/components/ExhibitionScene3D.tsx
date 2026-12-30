@@ -1652,6 +1652,33 @@ function BoothInterior({
   );
 }
 
+function WebGLContextGuard({
+  onWebGLError,
+}: {
+  onWebGLError?: () => void;
+}) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    let isDisposed = false;
+
+    const handleContextLost = (event: Event) => {
+      if (isDisposed || !canvas.isConnected) return;
+      event.preventDefault();
+      onWebGLError?.();
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost, false);
+    return () => {
+      isDisposed = true;
+      canvas.removeEventListener("webglcontextlost", handleContextLost, false);
+    };
+  }, [gl, onWebGLError]);
+
+  return null;
+}
+
 export default function ExhibitionScene3D({
   cameraPreset,
   presetTrigger,
@@ -1672,14 +1699,9 @@ export default function ExhibitionScene3D({
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.06;
-          const canvas = gl.domElement;
-          const handleContextLost = (event: Event) => {
-            event.preventDefault();
-            onWebGLError?.();
-          };
-          canvas.addEventListener("webglcontextlost", handleContextLost, false);
         }}
       >
+        <WebGLContextGuard onWebGLError={onWebGLError} />
         <color attach="background" args={["#23140f"]} />
         <fog attach="fog" args={["#23140f", 10, 22]} />
 

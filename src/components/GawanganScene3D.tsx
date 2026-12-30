@@ -981,7 +981,7 @@ function WebGLContextGuard({
     let isDisposed = false;
 
     const handleContextLost = (event: Event) => {
-      if (isDisposed) return;
+      if (isDisposed || !canvas.isConnected) return;
       event.preventDefault();
       onWebGLFailure();
     };

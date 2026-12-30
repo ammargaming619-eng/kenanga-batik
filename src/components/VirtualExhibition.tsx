@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Box,
   Calendar,
@@ -101,6 +101,8 @@ export default function VirtualExhibition({
   const { lang, dict } = useLanguage();
   const isEn = lang === "en";
   const [mode, setMode] = useState<"3d" | "2d">("3d");
+  const modeRef = useRef<"3d" | "2d">(mode);
+  modeRef.current = mode;
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetKey>("overview");
   const [presetTrigger, setPresetTrigger] = useState(0);
@@ -127,10 +129,13 @@ export default function VirtualExhibition({
     setPresetTrigger((n) => n + 1);
   }
 
-  function handleWebGLError() {
+  const handleWebGLError = useCallback(() => {
+    // Ignore context-loss signals triggered when unmounting into 2D Gallery mode
+    if (modeRef.current !== "3d") return;
     setWebglUnavailable(true);
+    modeRef.current = "2d";
     setMode("2d");
-  }
+  }, []);
 
   return (
     <section
@@ -167,7 +172,10 @@ export default function VirtualExhibition({
               role="tab"
               aria-selected={mode === "3d"}
               disabled={webglUnavailable}
-              onClick={() => setMode("3d")}
+              onClick={() => {
+                modeRef.current = "3d";
+                setMode("3d");
+              }}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 mode === "3d"
                   ? "bg-[#fffbf4] text-[#221410]"
@@ -181,7 +189,10 @@ export default function VirtualExhibition({
               type="button"
               role="tab"
               aria-selected={mode === "2d"}
-              onClick={() => setMode("2d")}
+              onClick={() => {
+                modeRef.current = "2d";
+                setMode("2d");
+              }}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 mode === "2d"
                   ? "bg-[#fffbf4] text-[#221410]"
