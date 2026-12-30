@@ -128,10 +128,46 @@ Seluruh perhitungan harga di website bersumber tunggal dari [`src/lib/pricing.ts
 
 ## 4. Pendekatan UI/UX Design *(15%)*
 
-- **Identitas Visual *Tactile Craft / Editorial Kriya Indonesia*:** Terinspirasi kertas soga hangat dan tekstur tenun mori berlapis (*Soga & Mori*) dengan token CSS semantik di [`src/app/globals.css`](src/app/globals.css) (tema default `soga`: `--bg-canvas: #f5ead9`, `--bg-surface: #fffcf7`, `--bg-elevated: #ece0cb`, `--bg-nav: #341210`, `--bg-dark-section: #2a1812`, `--text-primary: #221410`, `--brand-primary: #7a0400`, `--brand-accent: #8c6d56`) serta bingkai Joglo 3-lapis berbayangan dalam.
-- **Kejujuran Warna Kain (0% Filter CSS):** Seluruh foto kain batik asli ditampilkan tanpa filter warna CSS agar corak, serat, dan warna *isen-isen* tetap akurat.
-- **Tipografi & Interaksi:** Perpaduan `Cormorant Garamond` (editorial serif), `Plus Jakarta Sans` (body bersih), dan `Archivo` (display tegas), diperkuat animasi `Framer Motion` & `GSAP` yang halus.
-- **Responsif Lintas Perangkat:** Diuji untuk tampilan Desktop (`1440px`) hingga Mobile (`390px`) tanpa *horizontal overflow*, termasuk dukungan *fallback* 2D pada pameran 3D dan navigasi drawer yang nyaman disentuh.
+Pendekatan desain `kenanga-batik-web` mengusung filosofi ***Tactile Craft / Editorial Kriya Indonesia*** — menghadirkan suasana hangat galeri kriya Yogyakarta tanpa terlihat kuno, sekaligus menjaga fokus utama pengunjung tetap pada **keaslian warna dan detail motif batik**.
+
+### A. Sistem Warna *Layered Soga & Mori* & Kejujuran Visual
+
+Seluruh antarmuka dibangun di atas **semantic CSS variables** di [`src/app/globals.css`](src/app/globals.css) (mendukung arsitektur multi-tema `soga`, `indigo`, `kenanga`, dan `malam` dengan tema aktif `soga`), tekstur tenun mori halus (`.hero-kraft-bg`, `.bg-mori-weave`), serta **bingkai Joglo 3-lapis berbayangan dalam**:
+
+| Token CSS | Swatch | Peran Visual & Psikologi Warna |
+| :--- | :---: | :--- |
+| `--bg-canvas` | ![#f5ead9](https://img.shields.io/badge/%23f5ead9-f5ead9?style=flat-square&logoColor=black) | Latar utama kertas *mori* hangat agar mata nyaman membaca lama |
+| `--bg-surface` | ![#fffcf7](https://img.shields.io/badge/%23fffcf7-fffcf7?style=flat-square&logoColor=black) | Permukaan kartu & katalog terang untuk mengangkat kontras foto kain |
+| `--bg-elevated` | ![#ece0cb](https://img.shields.io/badge/%23ece0cb-ece0cb?style=flat-square&logoColor=black) | Panel sekunder, *badge*, dan pemisah antar-seksi yang lembut |
+| `--bg-nav` | ![#341210](https://img.shields.io/badge/%23341210-341210?style=flat-square) | Marun gelap kayu jati untuk navbar & header dengan kesan premium |
+| `--bg-dark-section` | ![#2a1812](https://img.shields.io/badge/%232a1812-2a1812?style=flat-square) | Latar ruang gelap pameran 3D & footer agar sorot kain lebih hidup |
+| `--brand-primary` | ![#7a0400](https://img.shields.io/badge/%237a0400-7a0400?style=flat-square) | Merah soga/kenanga untuk CTA utama, fokus aktif, & tombol order |
+| `--brand-accent` | ![#8c6d56](https://img.shields.io/badge/%238c6d56-8c6d56?style=flat-square) | Cokelat soga lembut untuk garis aksen, label *eyebrow*, & bingkai |
+| `--text-primary` | ![#221410](https://img.shields.io/badge/%23221410-221410?style=flat-square) | Tinta gelap berkontras tinggi di atas latar krem demi keterbacaan |
+
+> **Prinsip Kejujuran Warna Kain (`0% Filter CSS`):** Seluruh **26 foto produk kain batik asli** ditampilkan **tanpa filter warna CSS, *tint*, maupun *overlay* berlebih** agar warna soga, indigo, dan kehalusan *isen-isen* yang dilihat pembeli sesuai dengan kain aslinya.
+
+### B. Hierarki Tipografi *(3-Font Editorial System)*
+
+Dikonfigurasi lewat `next/font/google` di [`src/app/layout.tsx`](src/app/layout.tsx) untuk performa tinggi tanpa *layout shift*:
+
+| Jenis Huruf | Peran | Penggunaan di Website |
+| :--- | :--- | :--- |
+| **`Cormorant Garamond`** | *Editorial Serif* | Judul utama seksi, nama motif batik, kutipan pengrajin, & nuansa majalah kriya |
+| **`Plus Jakarta Sans`** | *Clean UI Sans* | Navigasi, paragraf cerita, label filter, form kalkulator, & percakapan Si Canting |
+| **`Archivo`** | *Bold Display* | Nominal harga resmi (`Rp200.000`), indeks angka (`01`–`06`), & metrik utama |
+
+### C. Alur Pengalaman Pengguna *(UX Flow)* & Mikro-Interaksi Budaya
+
+- **Alur Konversi 4 Tahap Tanpa Hambatan:** Pengunjung masuk melalui **Beranda Editorial** (*Hero Turntable* → *Dek 5 Kartu Cerita* → *Lookbook Tirai Joglo* → *Gawangan 3D*) → memeriksa detail kain dengan **Optical Loupe 2,5×/4×** & titik fokus *isen-isen* → menghitung panjang / menggambar motif di **`/custom`** → **1-klik kirim estimasi lengkap ke WhatsApp `081310018877`**.
+- **Interaksi Terinspirasi Kriya Lokal:** Tirai kain Joglo yang terbuka bertahap mengikuti *scroll*, efek **3-Layer Scroll Parallax** pada pratinjau Pameran Undagi, *marquee* kontinu *Empat Langkah Lahirnya Sehelai Kain*, serta *reading progress bar* **Benang Malam** di halaman Pengrajin.
+- **Asisten AI Non-Intrusif:** **Si Canting AI** menggunakan *slide-over drawer* di desktop, modal terpusat dengan *backdrop blur* di mobile, dan **Mini Co-Pilot Dock** ringkas agar tidak menutupi konten utama saat memandu navigasi.
+
+### D. Responsivitas, Aksesibilitas & Inklusivitas Dwibahasa
+
+- **Mobile-First & Zero Overflow:** Diuji menyeluruh dari layar **Desktop (`1440×900`)** hingga **Mobile (`390×844`)** dengan **0 *horizontal overflow***, navbar mobile lega (`KENANGA BATIK`, toggle `ID \| EN`, `Si Canting`, menu drawer), serta tombol sentuh ergonomis.
+- **Aksesibilitas & *Graceful Degradation*:** Mendukung `prefers-reduced-motion` (mematikan animasi berat secara otomatis), atribut semantik (`aria-label`, `role="tablist"`, `aria-pressed`, `aria-current`), serta **Mode Galeri 2D** ringan sebagai *fallback* penuh pada Pameran 3D & Gawangan 3D.
+- **Tata Letak Dwibahasa (`ID \| EN`) Anti-Pecah:** Seluruh tombol, kartu katalog, modal, dan navigasi dirancang agar tetap proporsional dan tidak *wrap* berantakan saat teks berganti antara Bahasa Indonesia dan Bahasa Inggris.
 
 ---
 
