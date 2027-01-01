@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Deploy-Vercel_Live-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel Live" />
 </p>
 
-[Live Website](https://kenanga-batik.vercel.app) · [Repositori GitHub](https://github.com/ammargaming619-eng/kenanga-batik) · [Video Demo YouTube](#tautan-penting) · [WhatsApp Resmi UMKM](https://wa.me/6281310018877)
+[Live Website](https://kenanga-batik.vercel.app) · [Repositori GitHub](https://github.com/ammargaming619-eng/kenanga-batik) · [Video Demo YouTube](https://youtu.be/8PC_DNUUaVw) · [WhatsApp Resmi UMKM](https://wa.me/6281310018877)
 
 </div>
 
@@ -29,7 +29,7 @@
 | :--- | :--- |
 | **Live Website (Vercel)** | https://kenanga-batik.vercel.app |
 | **Repositori GitHub (Publik)** | https://github.com/ammargaming619-eng/kenanga-batik |
-| **Video Demo YouTube (3–5 menit)** | *(Sedang dalam proses — akan ditautkan sebelum 31 Desember 2026)* |
+| **Video Demo YouTube (3–5 menit)** | https://youtu.be/8PC_DNUUaVw |
 | **WhatsApp Resmi UMKM** | [`081310018877`](https://wa.me/6281310018877) |
 
 ---
